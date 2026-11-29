@@ -140,16 +140,24 @@ export async function generateDigest(ctx: Ctx) {
   const profile = profileText(dev, prefs);
   const textsById = new Map<string, any>();
   let sectionModel = "";
-  await Promise.all(SECTIONS.map(async (sec) => {
-    const secRows = rows.filter((r: any) => r.section === sec);
-    if (!secRows.length) return;
-    const user = `DEVELOPER PROFILE\n${profile}\n\nITEMS (the only allowed source of facts)\n${JSON.stringify(secRows.map((r: any) => itemPayload(r.item, r.section, r.reason)), null, 1)}\n\nTASK: write the card texts for every item of section "${sec}". Each item is independent: do not refer to other items.`;
+  const writeCards = async (sec: Section, secRows: any[]) => {
+    const user = `DEVELOPER PROFILE\n${profile}\n\nITEMS (the only allowed source of facts)\n${JSON.stringify(secRows.map((r: any) => itemPayload(r.item, r.section, r.reason)), null, 1)}\n\nTASK: write the card texts for every item of section "${sec}". Each item is independent: do not refer to other items. Return all ${secRows.length} items.`;
     const res = await runLlm(ctx, "digest_items", "digest", {
       system: SYSTEM(lang), user, toolName: "write_cards", toolDescription: "Write the candidate card texts",
       schema: schemaFor({ pulse: false, insight: false, itemIds: secRows.map((r: any) => r.item.id) }, words), maxTokens: 7000,
     }, { type: "developer", id: developer_id });
     sectionModel = res.model;
-    for (const t of res.data.items ?? []) textsById.set(t.item_id, t);
+    let got = res.data?.items;
+    if (typeof got === "string") { try { got = JSON.parse(got); } catch { got = []; } }
+    for (const t of Array.isArray(got) ? got : []) if (t?.item_id && t.headline && t.headline_ru) textsById.set(t.item_id, t);
+  };
+  await Promise.all(SECTIONS.map(async (sec) => {
+    const secRows = rows.filter((r: any) => r.section === sec);
+    if (!secRows.length) return;
+    await writeCards(sec, secRows);
+    // the model sometimes leaves cards out: ask once more for exactly those
+    const missing = secRows.filter((r: any) => !textsById.has(r.item.id));
+    if (missing.length) await writeCards(sec, missing);
   }));
 
   const top = SECTIONS.flatMap((sec) => rows.filter((r: any) => r.section === sec).slice(0, 3));
@@ -230,7 +238,9 @@ export async function regenerateSection(ctx: Ctx) {
   content.ru_stale = { ...(content.ru_stale ?? {}) };
   if (isPulse) { content.market_pulse = out.market_pulse; content.ru.market_pulse = out.market_pulse_ru ?? ""; content.ru_stale.market_pulse = false; }
   if (isInsight) { content.insight = out.cobuildy_insight; content.ru.insight = out.cobuildy_insight_ru ?? ""; content.ru_stale.insight = false; }
-  for (const t of out.items ?? []) {
+  let gotItems = out.items;
+  if (typeof gotItems === "string") { try { gotItems = JSON.parse(gotItems); } catch { gotItems = []; } }
+  for (const t of Array.isArray(gotItems) ? gotItems : []) {
     await sb.from("digest_items").update({ headline: t.headline, summary: t.summary, why_relevant: t.why_it_matters, impact: t.impact, translation_ru: ruOf(t), translation_stale: false }).eq("digest_id", digest_id).eq("item_id", t.item_id);
   }
   const version = (digest.current_version ?? 0) + 1;
