@@ -102,6 +102,12 @@ function score(dev: any, prefs: any, item: any, catInfo: { slug: string | null; 
   return { item, score: total, components: comps, reason: [...new Set(reasons)].slice(0, 3).join("; "), section: sectionFor(top), catSlug: top };
 }
 
+/** Candidates for a manual selection: the best `perSection` items of each section by the current score; a weak item is never added to fill the number. */
+export function pickPerSection(scored: Scored[], perSection: number, minScore: number): Scored[] {
+  const pool = scored.filter((s) => s.score >= minScore).sort((a, b) => b.score - a.score);
+  return SECTIONS.flatMap((sec) => pool.filter((s) => s.section === sec).slice(0, perSection));
+}
+
 /** Balanced, diverse selection: section quotas first, then best remaining, with a penalty for repeating a category/publisher. */
 export function pickBalanced(scored: Scored[], max: number, minScore: number): Scored[] {
   const pool = scored.filter((s) => s.score >= minScore).sort((a, b) => b.score - a.score);
@@ -178,7 +184,7 @@ export async function computeAndSelect(ctx: Ctx, developerId: string, campaignId
   };
 
   const scored = (items ?? []).filter((i) => !already.has(i.id)).map((i) => score(dev, prefs, i, info(i), w));
-  const picked = pickBalanced(scored, prefs.max_items ?? 8, pipe.min_selection_score ?? 35);
+  const picked = pickPerSection(scored, settings.get<any>("digest", {}).per_section ?? 8, pipe.min_selection_score ?? 35);
   const pickedIds = new Set(picked.map((p) => p.item.id));
 
   await sb.from("developer_relevance_scores").update({ selected: false }).eq("developer_id", developerId).eq("campaign_id", campaignId);

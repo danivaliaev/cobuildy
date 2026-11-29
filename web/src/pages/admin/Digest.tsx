@@ -5,7 +5,8 @@ import { useEffect, useState } from 'react'
 import { supabase, errText } from '../../lib/supabase'
 import { Empty, ErrorLine, Field, Pill, useAction, useLoad } from '../../components/ui'
 import { when } from '../../lib/format'
-import { digestToMarkdown, exportTitle, mdToHtml, parseSourceList, weekStartUtc, type DigestContent, type DigestItemRow } from '../../lib/digest'
+import { parseSourceList, weekStartUtc, type DigestContent } from '../../lib/digest'
+import { DigestEditor } from './DigestEditor'
 
 const hub = () => supabase.schema('hub')
 
@@ -20,7 +21,6 @@ type Source = { id: string; name: string; url: string; source_type: string; coun
 type Job = { id: string; job_type: string; status: string; error: string | null; created_at: string; finished_at: string | null; payload: { country?: string | null } | null }
 type Item = { id: string; title: string; publisher: string | null; canonical_url: string | null; publication_date: string | null; ai_score: number | null; status: string; summary: string | null }
 type DigestRow = { id: string; title: string; status: string; language: string; content: DigestContent | null; error: string | null; created_at: string; approved_at: string | null; developer: { company_name: string; country: string | null } | null; campaign: { week_start: string } | null }
-type DItem = DigestItemRow & { id: string }
 
 const LANGS = { es: 'Spanish', pt: 'Portuguese', en: 'English' } as const
 const DIGEST_TONE: Record<string, 'good' | 'warn' | 'plan' | 'bad'> = { approved: 'good', sent: 'good', generated: 'warn', in_review: 'plan', draft: 'warn', failed: 'bad' }
@@ -139,9 +139,9 @@ function Run({ market, onDone }: { market: Market; onDone: () => void }) {
   const start = () => void act.run(async () => {
     // A digest of this week that is already in review or approved is written again, so ask first.
     const { data: ex, error: e1 } = await hub().from('digests').select('status, developer:developers!inner(country), campaign:digest_campaigns!inner(week_start)')
-      .eq('developer.country', market).eq('campaign.week_start', weekStartUtc()).in('status', ['in_review', 'approved'])
+      .eq('developer.country', market).eq('campaign.week_start', weekStartUtc()).in('status', ['generated', 'in_review', 'approved'])
     if (e1) throw new Error(e1.message)
-    if (ex?.length && !confirm(`This week's ${m.label} digest is already ${ex[0].status.replace('_', ' ')}. Creating it again replaces its text and your edits. Continue?`)) return
+    if (ex?.length && !confirm(`This week's ${m.label} digest already exists (${ex[0].status.replace('_', ' ')}). Creating it again replaces the candidates, your edits and resets all checkmarks. Continue?`)) return
     const { error } = await hub().rpc('enqueue_job', { p_type: 'pipeline', p_payload: { include_analyzed: true, country: market, max_age_days: WINDOW_DAYS, force: true }, p_triggered_by: 'manual' })
     if (error) throw new Error(error.message)
   })
@@ -156,15 +156,18 @@ function Run({ market, onDone }: { market: Market; onDone: () => void }) {
     if (j.status === 'succeeded') c.done++; else if (j.status === 'failed') c.failed++; else if (ACTIVE_JOB.includes(j.status)) c.active++
     byStage.set(label, c)
   }
+  const an = (jobs.data ?? []).filter(j => j.job_type === 'analyze_article' && j.created_at >= since)
+  const anDone = an.filter(j => !ACTIVE_JOB.includes(j.status)).length
   const failed = (jobs.data ?? []).filter(j => j.status === 'failed' && j.job_type !== 'scan_source' && j.created_at >= since).slice(0, 3)
   const runLabel = marketOf(latest?.payload?.country)?.label
 
   return (
     <section className="adm-card">
       <h2>Create the {m.label} digest</h2>
-      <p className="muted">Reads the {m.label} sources, analyses the articles of the last {WINDOW_DAYS} days, picks the best ones for small developers and writes a draft in {LANGS[m.language]}. It runs in the background and takes a few minutes. Nothing is sent to anyone, and nothing runs by itself.</p>
+      <p className="muted">Reads the {m.label} sources, analyses the articles of the last {WINDOW_DAYS} days, picks up to 8 best candidates per section (Market, Financing, Regulation, Opportunities) for small developers and writes the cards in {LANGS[m.language]}. It runs in the background and takes a few minutes. Nothing is sent to anyone, and nothing runs by itself.</p>
       <div className="row"><button className="btn pri" type="button" disabled={act.busy || running} onClick={start}>{running ? `Running${runLabel ? ` (${runLabel})` : ''}…` : `Create ${m.label} digest`}</button></div>
       <ErrorLine error={act.error ?? jobs.error} />
+      {an.length > 0 && <p role="status"><b>Проанализировано {anDone} из {an.length}</b>{anDone < an.length ? ' статей…' : ' статей'}</p>}
       {byStage.size > 0 && (
         <div className="scrollx"><table>
           <caption className="muted" style={{ textAlign: 'left' }}>Latest run{runLabel ? `: ${runLabel}` : ''}, started {when(latest?.created_at)}</caption>
@@ -203,79 +206,6 @@ function BestItems({ market, reloadKey }: { market: Market; reloadKey: number })
               <td>{i.publisher ?? '—'}</td><td>{when(i.publication_date)}</td></tr>))}</tbody>
         </table></div>
       )}
-    </section>
-  )
-}
-
-function DigestEditor({ d, onChange, onClose }: { d: DigestRow; onChange: () => void; onClose: () => void }) {
-  const items = useLoad(async () => {
-    const { data, error } = await hub().from('digest_items').select('id,section,position,headline,summary,why_relevant,impact,source_url,source_name,is_removed').eq('digest_id', d.id).order('section').order('position')
-    if (error) throw error
-    return data as DItem[]
-  }, [d.id])
-  const [pulse, setPulse] = useState(d.content?.market_pulse ?? '')
-  const [insight, setInsight] = useState(d.content?.insight ?? '')
-  const [edits, setEdits] = useState<Record<string, Partial<DItem>>>({})
-  const [note, setNote] = useState('')
-  const act = useAction(async () => { onChange(); await items.reload(); setEdits({}) })
-  const locked = d.status === 'sent'
-  const merged: DItem[] = (items.data ?? []).map(i => ({ ...i, ...edits[i.id] }))
-  const dirty = pulse !== (d.content?.market_pulse ?? '') || insight !== (d.content?.insight ?? '') || Object.keys(edits).length > 0
-  const set = (id: string, p: Partial<DItem>) => setEdits(e => ({ ...e, [id]: { ...e[id], ...p } }))
-  const content: DigestContent = { ...(d.content ?? {}), market_pulse: pulse, insight }
-  const generatedAt = (d.content as { generated_at?: string } | null)?.generated_at ?? d.created_at
-  const md = digestToMarkdown(exportTitle(d.language, generatedAt), d.language, content, merged)
-
-  const save = () => void act.run(async () => {
-    for (const [id, p] of Object.entries(edits)) {
-      const { error } = await hub().from('digest_items').update({ headline: p.headline, summary: p.summary, why_relevant: p.why_relevant, impact: p.impact, is_removed: p.is_removed, updated_at: new Date().toISOString() }
-      ).eq('id', id)
-      if (error) throw error
-    }
-    const { error } = await hub().from('digests').update({ content, html: null, status: d.status === 'generated' ? 'in_review' : d.status, updated_at: new Date().toISOString() }).eq('id', d.id)
-    if (error) throw error
-  })
-  const setStatus = (status: string) => void act.run(async () => {
-    // The database fills in who approved and when (digest_guard).
-    const { error } = await hub().from('digests').update(status === 'approved' ? { status } : { status, approved_by: null, approved_at: null }).eq('id', d.id)
-    if (error) throw error
-  })
-  const copy = async (what: 'md' | 'html') => {
-    try {
-      if (what === 'html' && 'ClipboardItem' in window) await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([mdToHtml(md)], { type: 'text/html' }), 'text/plain': new Blob([md], { type: 'text/plain' }) })])
-      else await navigator.clipboard.writeText(md)
-      setNote(what === 'html' ? 'Copied. Paste it into Substack.' : 'Markdown copied.')
-    } catch (e) { setNote(errText(e)) }
-  }
-
-  return (
-    <section className="adm-card">
-      <div className="row"><h2 style={{ margin: 0 }}>{d.title}</h2><span className="sp" /><Pill tone={DIGEST_TONE[d.status]}>{d.status.replace('_', ' ')}</Pill><button className="btn sm" onClick={onClose}>Close</button></div>
-      <p className="muted">Created {when(generatedAt)} · {LANGS[d.language as keyof typeof LANGS] ?? d.language}. Read it and check the facts against the links before you publish. Edits are saved when you click Save.</p>
-      {d.error && <div className="err">{d.error}</div>}
-      <ErrorLine error={act.error ?? items.error} />
-      <Field label="Market pulse"><textarea rows={4} value={pulse} disabled={locked} onChange={e => setPulse(e.target.value)} /></Field>
-      {merged.map(i => (
-        <div key={i.id} className="adm-card" style={{ background: 'var(--soft)', opacity: i.is_removed ? 0.5 : 1 }}>
-          <div className="row"><Pill tone="plan">{i.section.replace('_', ' ')}</Pill><span className="sp" />
-            <button className="btn sm" disabled={locked} onClick={() => set(i.id, { is_removed: !i.is_removed })}>{i.is_removed ? 'Put back' : 'Remove'}</button></div>
-          <Field label="Headline"><input value={i.headline} disabled={locked || i.is_removed} onChange={e => set(i.id, { headline: e.target.value })} /></Field>
-          <Field label="Summary"><textarea rows={3} value={i.summary ?? ''} disabled={locked || i.is_removed} onChange={e => set(i.id, { summary: e.target.value })} /></Field>
-          <Field label="Why it matters"><textarea rows={2} value={i.why_relevant ?? ''} disabled={locked || i.is_removed} onChange={e => set(i.id, { why_relevant: e.target.value })} /></Field>
-          {i.source_url && <a href={i.source_url} target="_blank" rel="noreferrer" style={{ fontSize: 14 }}>{i.source_name ?? i.source_url}</a>}
-        </div>))}
-      <Field label="Cobuildy insight"><textarea rows={3} value={insight} disabled={locked} onChange={e => setInsight(e.target.value)} /></Field>
-      <details><summary>Preview the text that is copied (with the call to action)</summary><pre style={{ whiteSpace: 'pre-wrap', fontSize: 13 }}>{md}</pre></details>
-      {note && <p className="muted" role="status">{note}</p>}
-      <div className="row">
-        <button className="btn pri" disabled={act.busy || !dirty || locked} onClick={save}>Save changes</button>
-        <button className="btn" disabled={dirty} title={dirty ? 'Save your changes first' : ''} onClick={() => void copy('html')}>Copy for Substack</button>
-        <button className="btn" disabled={dirty} title={dirty ? 'Save your changes first' : ''} onClick={() => void copy('md')}>Copy Markdown</button>
-        <span className="sp" />
-        {!locked && (d.status === 'approved'
-          ? <button className="btn" disabled={act.busy} onClick={() => setStatus('in_review')}>Back to review</button>
-          : <button className="btn" disabled={act.busy || dirty} title={dirty ? 'Save your changes first' : ''} onClick={() => setStatus('approved')}>Mark as approved</button>)}
-      </div>
     </section>
   )
 }

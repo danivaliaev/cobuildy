@@ -12,7 +12,8 @@ Hard rules:
 - Keep attribution for claims: statements typed "reported_claim" must read as reported ("according to...", "reportedly"). Statements typed "ai_interpretation" may appear only as hedged implications.
 - Do not repeat the same information across summaries, pulse and insight.
 - "why_it_matters" must link the item to THIS developer's profile (assets, geography, financing, size). "impact" is the practical potential impact for them, hedged where it is interpretation.
-- The Cobuildy insight explains what the week's developments mean for developers like this one, using only the provided items.`;
+- The Cobuildy insight explains what the week's developments mean for developers like this one, using only the provided items.
+- Also give a Russian reading copy of every text you write (fields ending in _ru): a faithful translation of exactly the same text, same facts and figures, nothing added or dropped. It is for internal reading only.`;
 
 function profileText(dev: any, prefs: any): string {
   const f = (k: string, v: any) => (v == null || (Array.isArray(v) && !v.length) || v === "" ? null : `${k}: ${Array.isArray(v) ? v.join(", ") : v}`);
@@ -35,7 +36,11 @@ function itemPayload(i: any, section: Section, reason?: string | null) {
 function schemaFor(parts: { pulse: boolean; insight: boolean; itemIds: string[] }, maxWords: number) {
   const props: Record<string, unknown> = {};
   const required: string[] = [];
-  if (parts.pulse) { props.market_pulse = { type: "string", description: "Market pulse: 2-4 sentences on the most important developments for this developer, only from the items." }; required.push("market_pulse"); }
+  if (parts.pulse) {
+    props.market_pulse = { type: "string", description: "Market pulse: 2-4 sentences on the most important developments for this developer, only from the items." };
+    props.market_pulse_ru = { type: "string", description: "Russian translation of market_pulse" };
+    required.push("market_pulse", "market_pulse_ru");
+  }
   if (parts.itemIds.length) {
     props.items = {
       type: "array",
@@ -45,15 +50,23 @@ function schemaFor(parts: { pulse: boolean; insight: boolean; itemIds: string[] 
           item_id: { type: "string", enum: parts.itemIds }, headline: { type: "string", description: "Rewritten headline, max 14 words, factual" },
           summary: { type: "string", description: `Max ${maxWords} words` }, why_it_matters: { type: "string", description: "Max 35 words, specific to this developer" },
           impact: { type: "string", description: "Max 30 words, potential impact on this developer" },
+          headline_ru: { type: "string", description: "Russian translation of headline" }, summary_ru: { type: "string", description: "Russian translation of summary" },
+          why_it_matters_ru: { type: "string", description: "Russian translation of why_it_matters" },
         },
-        required: ["item_id", "headline", "summary", "why_it_matters", "impact"],
+        required: ["item_id", "headline", "summary", "why_it_matters", "impact", "headline_ru", "summary_ru", "why_it_matters_ru"],
       },
     };
     required.push("items");
   }
-  if (parts.insight) { props.cobuildy_insight = { type: "string", description: "Strategic observation, max 90 words." }; required.push("cobuildy_insight"); }
+  if (parts.insight) {
+    props.cobuildy_insight = { type: "string", description: "Strategic observation, max 90 words." };
+    props.cobuildy_insight_ru = { type: "string", description: "Russian translation of cobuildy_insight" };
+    required.push("cobuildy_insight", "cobuildy_insight_ru");
+  }
   return { type: "object", properties: props, required };
 }
+
+const ruOf = (t: any) => (t?.headline_ru ? { headline: t.headline_ru, summary: t.summary_ru ?? "", why_relevant: t.why_it_matters_ru ?? "" } : null);
 
 export async function stageDigest(ctx: Ctx) {
   const { sb, job } = ctx;
@@ -121,18 +134,39 @@ export async function generateDigest(ctx: Ctx) {
   };
   const rows = sel.map((r: any) => ({ ...r, section: sectionFor(topSlug(r.item)) as Section }));
   const words = WORDS[prefs.detail_level ?? "standard"] ?? 45;
+  const perSection = ctx.settings.get<any>("digest", {}).per_section ?? 8;
 
-  const user = `DEVELOPER PROFILE\n${profileText(dev, prefs)}\n\nITEMS (the only allowed source of facts)\n${JSON.stringify(rows.map((r: any) => itemPayload(r.item, r.section, r.reason)), null, 1)}`;
-  const res = await runLlm(ctx, "digest", "digest", {
-    system: SYSTEM(lang), user, toolName: "write_digest", toolDescription: "Write the digest texts",
-    schema: schemaFor({ pulse: true, insight: true, itemIds: rows.map((r: any) => r.item.id) }, words), maxTokens: 4000,
+  // Candidates: one Haiku call per section writes the card texts (market language + Russian), one Sonnet call writes intro and insight from the best of them.
+  const profile = profileText(dev, prefs);
+  const textsById = new Map<string, any>();
+  let sectionModel = "";
+  await Promise.all(SECTIONS.map(async (sec) => {
+    const secRows = rows.filter((r: any) => r.section === sec);
+    if (!secRows.length) return;
+    const user = `DEVELOPER PROFILE\n${profile}\n\nITEMS (the only allowed source of facts)\n${JSON.stringify(secRows.map((r: any) => itemPayload(r.item, r.section, r.reason)), null, 1)}\n\nTASK: write the card texts for every item of section "${sec}". Each item is independent: do not refer to other items.`;
+    const res = await runLlm(ctx, "digest_items", "digest", {
+      system: SYSTEM(lang), user, toolName: "write_cards", toolDescription: "Write the candidate card texts",
+      schema: schemaFor({ pulse: false, insight: false, itemIds: secRows.map((r: any) => r.item.id) }, words), maxTokens: 7000,
+    }, { type: "developer", id: developer_id });
+    sectionModel = res.model;
+    for (const t of res.data.items ?? []) textsById.set(t.item_id, t);
+  }));
+
+  const top = SECTIONS.flatMap((sec) => rows.filter((r: any) => r.section === sec).slice(0, 3));
+  const topTexts = top.map((r: any) => { const t = textsById.get(r.item.id); return { ...itemPayload(r.item, r.section, r.reason), headline: t?.headline, summary: t?.summary }; });
+  const pi = await runLlm(ctx, "digest", "digest", {
+    system: SYSTEM(lang), user: `DEVELOPER PROFILE\n${profile}\n\nITEMS (the best candidates of the week, the only allowed source of facts)\n${JSON.stringify(topTexts, null, 1)}`,
+    toolName: "write_digest", toolDescription: "Write the market pulse and the Cobuildy insight",
+    schema: schemaFor({ pulse: true, insight: true, itemIds: [] }, words), maxTokens: 2500,
   }, { type: "developer", id: developer_id });
-  const out = res.data;
-  const texts = new Map<string, any>((out.items ?? []).map((x: any) => [x.item_id, x]));
+  const out = pi.data;
+  const texts = textsById;
 
   const content = {
     title: `Cobuildy Weekly Intelligence`, subtitle: `Weekly Real Estate Development & Investment Update`, company: dev.company_name,
-    market_pulse: out.market_pulse ?? "", insight: out.cobuildy_insight ?? "", generated_at: new Date().toISOString(), model: res.model, language: lang,
+    market_pulse: out.market_pulse ?? "", insight: out.cobuildy_insight ?? "", generated_at: new Date().toISOString(), model: pi.model, items_model: sectionModel, language: lang,
+    ru: { market_pulse: out.market_pulse_ru ?? "", insight: out.cobuildy_insight_ru ?? "" }, ru_stale: { market_pulse: false, insight: false },
+    per_section: perSection, candidates: Object.fromEntries(SECTIONS.map((sec) => [sec, rows.filter((r: any) => r.section === sec).length])),
   };
   const digestId = await upsertDigest({ status: "generated", language: lang, title: `Cobuildy Weekly Intelligence - ${dev.company_name}`, content, html: null, error: null });
   await sb.from("digest_items").delete().eq("digest_id", digestId);
@@ -146,7 +180,7 @@ export async function generateDigest(ctx: Ctx) {
         digest_id: digestId, item_id: r.item.id, section: sec, position: pos++, headline: t?.headline ?? r.item.title, summary: t?.summary ?? r.item.summary,
         why_relevant: t?.why_it_matters ?? r.reason ?? null, impact: t?.impact ?? null,
         location: [r.item.city, r.item.country].filter(Boolean).join(", ") || null, source_url: r.item.canonical_url, source_name: r.item.publisher,
-        personalization_score: r.personalization_score,
+        personalization_score: r.personalization_score, is_selected: false, translation_ru: ruOf(t), translation_stale: false,
       });
     }
   }
@@ -163,7 +197,7 @@ export async function generateDigest(ctx: Ctx) {
   return { digest_id: digestId, items: itemRows.length };
 }
 
-/** Regenerates one part of an existing digest: market_pulse, insight, or all items of a section. */
+/** Regenerates one part of an existing digest: market_pulse, insight, both (pulse_insight, from the ticked items if any), or all items of a section. */
 export async function regenerateSection(ctx: Ctx) {
   const { sb, job } = ctx;
   const { digest_id, section } = job.payload as { digest_id: string; section: string };
@@ -173,29 +207,35 @@ export async function regenerateSection(ctx: Ctx) {
   const { dev, prefs } = await loadDeveloper(ctx, digest.developer_id);
   const lang = digest.language ?? "en";
   const { data: items } = await sb.from("digest_items").select("*, item:intelligence_items(*)").eq("digest_id", digest_id).eq("is_removed", false).order("position");
-  const live = (items ?? []).filter((i: any) => i.item);
-  if (!live.length) throw new Error("Digest has no items to base the text on");
+  const all = (items ?? []).filter((i: any) => i.item);
+  if (!all.length) throw new Error("Digest has no items to base the text on");
+  const ticked = all.filter((i: any) => i.is_selected);
+  const live = ticked.length ? ticked : all;
 
-  const isPulse = section === "market_pulse", isInsight = section === "insight";
-  const target = isPulse || isInsight ? [] : live.filter((i: any) => i.section === section);
+  const isBoth = section === "pulse_insight";
+  const isPulse = section === "market_pulse" || isBoth, isInsight = section === "insight" || isBoth;
+  const target = isPulse || isInsight ? [] : all.filter((i: any) => i.section === section);
   if (!isPulse && !isInsight && !target.length) throw new Error(`No items in section ${section}`);
+  const payloadItems = (isPulse || isInsight ? live : all).map((i: any) => ({ ...itemPayload(i.item, i.section), headline: i.headline, summary: i.summary }));
 
-  const user = `DEVELOPER PROFILE\n${profileText(dev, prefs)}\n\nITEMS (the only allowed source of facts)\n${JSON.stringify(live.map((i: any) => itemPayload(i.item, i.section)), null, 1)}\n\nTASK: rewrite only: ${isPulse ? "market_pulse" : isInsight ? "cobuildy_insight" : `the texts of items in section "${section}" (${target.map((t: any) => t.item_id).join(", ")})`}. Take a fresh angle and avoid repeating other sections.`;
-  const res = await runLlm(ctx, "digest", "digest_section", {
+  const user = `DEVELOPER PROFILE\n${profileText(dev, prefs)}\n\nITEMS (the only allowed source of facts)\n${JSON.stringify(payloadItems, null, 1)}\n\nTASK: rewrite only: ${isBoth ? "market_pulse and cobuildy_insight" : isPulse ? "market_pulse" : isInsight ? "cobuildy_insight" : `the texts of items in section "${section}" (${target.map((t: any) => t.item_id).join(", ")})`}. Take a fresh angle and avoid repeating other sections.`;
+  const res = await runLlm(ctx, isPulse || isInsight ? "digest" : "digest_items", "digest_section", {
     system: SYSTEM(lang), user, toolName: "write_digest", toolDescription: "Write the requested digest part",
-    schema: schemaFor({ pulse: isPulse, insight: isInsight, itemIds: target.map((t: any) => t.item_id) }, WORDS[prefs.detail_level ?? "standard"] ?? 45), maxTokens: 2500,
+    schema: schemaFor({ pulse: isPulse, insight: isInsight, itemIds: target.map((t: any) => t.item_id) }, WORDS[prefs.detail_level ?? "standard"] ?? 45), maxTokens: 6000,
   }, { type: "digest", id: digest_id });
   const out = res.data;
 
   const content = { ...(digest.content ?? {}) };
-  if (isPulse) content.market_pulse = out.market_pulse;
-  if (isInsight) content.insight = out.cobuildy_insight;
+  content.ru = { ...(content.ru ?? {}) };
+  content.ru_stale = { ...(content.ru_stale ?? {}) };
+  if (isPulse) { content.market_pulse = out.market_pulse; content.ru.market_pulse = out.market_pulse_ru ?? ""; content.ru_stale.market_pulse = false; }
+  if (isInsight) { content.insight = out.cobuildy_insight; content.ru.insight = out.cobuildy_insight_ru ?? ""; content.ru_stale.insight = false; }
   for (const t of out.items ?? []) {
-    await sb.from("digest_items").update({ headline: t.headline, summary: t.summary, why_relevant: t.why_it_matters, impact: t.impact }).eq("digest_id", digest_id).eq("item_id", t.item_id);
+    await sb.from("digest_items").update({ headline: t.headline, summary: t.summary, why_relevant: t.why_it_matters, impact: t.impact, translation_ru: ruOf(t), translation_stale: false }).eq("digest_id", digest_id).eq("item_id", t.item_id);
   }
   const version = (digest.current_version ?? 0) + 1;
-  const { data: all } = await sb.from("digest_items").select("*").eq("digest_id", digest_id).order("section").order("position");
-  await sb.from("digest_versions").insert({ digest_id, version, kind: "ai", content: { ...content, items: all }, note: `Regenerated ${section}` });
+  const { data: snap } = await sb.from("digest_items").select("*").eq("digest_id", digest_id).order("section").order("position");
+  await sb.from("digest_versions").insert({ digest_id, version, kind: "ai", content: { ...content, items: snap }, note: `Regenerated ${section}` });
   const { error: ue } = await sb.from("digests").update({ content, current_version: version, html: null, status: digest.status === "generated" ? "generated" : "in_review" }).eq("id", digest_id);
   if (ue) throw new Error(ue.message);
   return { regenerated: section };

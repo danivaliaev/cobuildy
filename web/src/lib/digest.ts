@@ -43,7 +43,10 @@ export function mdToHtml(md: string): string {
   return out.join('\n')
 }
 
-export type DigestItemRow = { section: string; position: number; headline: string; summary: string | null; why_relevant: string | null; impact: string | null; source_url: string | null; source_name: string | null; is_removed: boolean }
+/** Links stored as http:// are written as https:// (some publishers' links were saved without it). */
+export const https = (u: string) => u.replace(/^http:\/\//i, 'https://')
+
+export type DigestItemRow = { section: string; position: number; headline: string; summary: string | null; why_relevant: string | null; impact: string | null; source_url: string | null; source_name: string | null; is_removed: boolean; is_selected?: boolean }
 export type DigestContent = { title?: string; subtitle?: string; market_pulse?: string; insight?: string }
 
 const SECTION_ORDER = ['market_news', 'financing', 'regulatory', 'opportunities']
@@ -68,13 +71,13 @@ export function weekStartUtc(d = new Date()): string {
   return x.toISOString().slice(0, 10)
 }
 
-/** The digest as Markdown, ready to edit or paste. Removed items are left out. */
+/** The digest as Markdown, ready to paste. Only items that are ticked (is_selected) go in; a section with none is left out. Never holds the Russian reading copy. */
 export function digestToMarkdown(title: string, language: string, content: DigestContent, items: DigestItemRow[]): string {
   const L = LABELS[language] ?? LABELS.en
   const out = [`# ${title}`, '']
   if (content.market_pulse) out.push(`## ${L.pulse}`, '', content.market_pulse.trim(), '')
   for (const sec of SECTION_ORDER) {
-    const rows = items.filter(i => i.section === sec && !i.is_removed).sort((a, b) => a.position - b.position)
+    const rows = items.filter(i => i.section === sec && !i.is_removed && i.is_selected !== false).sort((a, b) => a.position - b.position)
     if (!rows.length) continue
     out.push(`## ${L.sections[sec] ?? sec}`, '')
     for (const it of rows) {
@@ -82,7 +85,7 @@ export function digestToMarkdown(title: string, language: string, content: Diges
       if (it.summary) out.push(it.summary.trim(), '')
       if (it.why_relevant) out.push(`**${L.why}:** ${it.why_relevant.trim()}`, '')
       if (it.impact) out.push(`**${L.impact}:** ${it.impact.trim()}`, '')
-      if (it.source_url) out.push(`[${L.read} ${it.source_name || new URL(it.source_url).hostname.replace(/^www\./, '')}](${it.source_url})`, '')
+      if (it.source_url) out.push(`[${L.read} ${it.source_name || new URL(it.source_url).hostname.replace(/^www\./, '')}](${https(it.source_url)})`, '')
     }
   }
   if (content.insight) out.push(`## ${L.insight}`, '', content.insight.trim(), '')

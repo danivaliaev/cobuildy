@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { digestToMarkdown, exportTitle, mdToHtml, parseSourceList, weekStartUtc } from './digest'
+import { digestToMarkdown, exportTitle, mdToHtml, parseSourceList, weekStartUtc, type DigestItemRow } from './digest'
 
 describe('source list', () => {
   it('reads addresses and names, drops duplicates and junk', () => {
@@ -53,5 +53,16 @@ describe('newsletter extras', () => {
     expect(weekStartUtc(new Date('2026-11-28T10:00:00Z'))).toBe('2026-11-23')
     expect(weekStartUtc(new Date('2026-11-29T23:59:00Z'))).toBe('2026-11-23')
     expect(weekStartUtc(new Date('2026-11-30T00:00:00Z'))).toBe('2026-11-30')
+  })
+})
+
+describe('selected items only', () => {
+  const row = (o: Partial<DigestItemRow>): DigestItemRow => ({ section: 'market_news', position: 0, headline: 'H', summary: 'S', why_relevant: null, impact: null, source_url: 'http://example.pt/a', source_name: 'Ex', is_removed: false, is_selected: true, ...o })
+  it('leaves out unticked items and empty sections, upgrades http links', () => {
+    const md = digestToMarkdown('T', 'pt', { market_pulse: 'P' }, [row({ headline: 'In' }), row({ headline: 'Out', is_selected: false, position: 1 }), row({ section: 'financing', headline: 'Fin', is_selected: false })])
+    expect(md).toContain('### In')
+    expect(md).not.toContain('Out')
+    expect(md).not.toContain('Financiamento')
+    expect(md).toContain('(https://example.pt/a)')
   })
 })

@@ -75,7 +75,7 @@ class AnthropicProvider implements LlmProvider {
 
 const providers: Record<string, LlmProvider> = { anthropic: new AnthropicProvider() };
 
-export type Task = "analysis" | "digest" | "profile_assist";
+export type Task = "analysis" | "digest" | "digest_items" | "profile_assist";
 
 /** Runs a structured LLM call using the provider/model configured in hub.system_settings (ai.models) and logs cost. */
 export async function runLlm(
