@@ -17,7 +17,7 @@ import { AccountMenu } from './components/AccountMenu'
 import { Settings } from './pages/Settings'
 import { isStaffRole, type Role } from './lib/types'
 
-const HOME: Record<Role, string> = { admin: '/admin', expert: '/admin', employee: '/admin', developer: '/developer', investor: '/investor' }
+const HOME: Record<Role, string> = { admin: '/admin', expert: '/admin', manager: '/admin', developer: '/developer', investor: '/investor' }
 
 function Shell({ children }: { children: React.ReactNode }) {
   const { profile } = useAuth()

@@ -1,8 +1,8 @@
 import { pick } from '../i18n'
-export type Role = 'admin' | 'expert' | 'employee' | 'developer' | 'investor'
+export type Role = 'admin' | 'expert' | 'manager' | 'developer' | 'investor'
 
-/** Staff roles can open the admin. An employee works with projects and companies but never sees investors. */
-export const isStaffRole = (r?: Role | null): boolean => r === 'admin' || r === 'expert' || r === 'employee'
+/** Staff roles can open the admin. A manager works with projects and companies but never sees investors. */
+export const isStaffRole = (r?: Role | null): boolean => r === 'admin' || r === 'expert' || r === 'manager'
 export const canSeeInvestors = (r?: Role | null): boolean => r === 'admin' || r === 'expert'
 export type DealStage = 'sent' | 'interested' | 'nda_sent' | 'room' | 'shared' | 'qa' | 'answered' | 'ts' | 'call' | 'passed'
 export type ProjectStatus = 'draft' | 'teaser_review' | 'approved' | 'live' | 'closed_won' | 'closed_lost' | 'discarded'
