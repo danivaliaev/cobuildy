@@ -6,6 +6,7 @@ import { eur, when } from '../../lib/format'
 import { Empty, ErrorLine, Field, Pill, useAction, useLoad } from '../../components/ui'
 import { ENTRY_LABEL, describeAnswers } from '../../lib/funnel'
 import { notifyChanged } from './counts'
+import { ProjectReview } from './ProjectReview'
 import { GEO, ASSET, INV_GEO, INV_ASSET, INSTRUMENT, CHANNEL, STAGE_LABEL, type InvestorReply, type Invitation, type Investor, type Project, type Role } from '../../lib/types'
 
 
@@ -97,17 +98,21 @@ export function Teasers() {
     return data as Project[]
   })
   const act = useAction(async () => { await list.reload(); notifyChanged() })
+  const [open, setOpen] = useState<string | null>(null)
   return (
     <section className="adm-card">
       <ErrorLine error={act.error ?? list.error} />
       {list.data && list.data.length === 0 ? <Empty>Nothing waiting for review.</Empty> : list.data?.map(p => (
-        <div className="row card soft" key={p.id}>
+        <Fragment key={p.id}>
+        <div className="row card soft">
           <div className="sp">
             <b>{p.code} · {p.title}</b>
             <div className="muted">{GEO[p.geo ?? ''] ?? p.geo} · {ASSET[p.asset ?? ''] ?? p.asset} · ask {eur(p.ask_eur)} · cost {eur(p.cost_eur)} · GDV {eur(p.gdv_eur)} · margin {p.margin == null ? '—' : Math.round(p.margin * 100) + '%'}</div>
           </div>
-          <button className="btn pri" disabled={act.busy} onClick={() => void act.run(() => rpc('approve_teaser', { p_project: p.id }))}>Approve teaser</button>
+          <button className="btn pri" onClick={() => setOpen(open === p.id ? null : p.id)}>{open === p.id ? 'Hide' : 'Review'}</button>
         </div>
+        {open === p.id && <ProjectReview id={p.id} busy={act.busy} onClose={() => setOpen(null)} onApprove={() => void act.run(() => rpc('approve_teaser', { p_project: p.id }))} />}
+        </Fragment>
       ))}
     </section>
   )
