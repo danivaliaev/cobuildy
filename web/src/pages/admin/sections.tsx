@@ -36,7 +36,7 @@ export function Invitations({ reloadKey }: { reloadKey: number }) {
     <section className="adm-card">
       <form className="row" onSubmit={add}>
         <div style={{ flex: 2, minWidth: 200 }}><Field label="Email"><input type="email" required value={email} onChange={e => setEmail(e.target.value)} /></Field></div>
-        <div style={{ flex: 1, minWidth: 140 }}><Field label="Role"><select value={role} onChange={e => setRole(e.target.value as Role)}><option value="developer">Developer</option><option value="investor">Investor</option><option value="expert">Expert</option></select></Field></div>
+        <div style={{ flex: 1, minWidth: 140 }}><Field label="Role"><select value={role} onChange={e => setRole(e.target.value as Role)}><option value="developer">Developer</option><option value="investor">Investor</option><option value="expert">Expert</option><option value="employee">Employee</option></select></Field></div>
         <div style={{ flex: 2, minWidth: 180 }}><Field label="Company"><input value={company} onChange={e => setCompany(e.target.value)} /></Field></div>
         <button className="btn pri" disabled={act.busy} type="submit" style={{ alignSelf: 'end' }}>Add</button>
       </form>

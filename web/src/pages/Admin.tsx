@@ -7,6 +7,7 @@ import { Projects } from './admin/Projects'
 import { Companies, Funnel, Invitations, Investors } from './admin/sections'
 import { DigestPage } from './admin/Digest'
 import { PageHead } from './admin/ui'
+import { canSeeInvestors } from '../lib/types'
 
 const ICON: Record<string, string> = {
   overview: 'M3 12 12 3l9 9M5 10v10h5v-6h4v6h5V10',
@@ -24,11 +25,13 @@ const Icon = ({ name }: { name: string }) => (
 
 function Nav() {
   const { counts } = useCounts()
+  const { profile } = useAuth()
+  const investors = canSeeInvestors(profile?.role)
   const todo = counts.teasers + counts.replies + counts.requests
   const groups: Array<{ title: string; items: Array<{ to: string; label: string; icon: string; n?: number; end?: boolean }> }> = [
     { title: 'Work', items: [{ to: '/admin', label: 'Overview', icon: 'overview', end: true }, { to: '/admin/inbox', label: 'Inbox', icon: 'inbox', n: todo }] },
     { title: 'Data', items: [
-      { to: '/admin/projects', label: 'Projects', icon: 'projects' }, { to: '/admin/investors', label: 'Investors', icon: 'investors' },
+      { to: '/admin/projects', label: 'Projects', icon: 'projects' }, ...(investors ? [{ to: '/admin/investors', label: 'Investors', icon: 'investors' }] : []),
       { to: '/admin/companies', label: 'Companies', icon: 'companies' }, { to: '/admin/funnel', label: 'Ad funnel', icon: 'funnel' }] },
     { title: 'Content', items: [{ to: '/admin/digest', label: 'Weekly digest', icon: 'digest' }] },
     { title: 'Settings', items: [{ to: '/admin/access', label: 'Access', icon: 'access' }] },
@@ -52,6 +55,7 @@ function Nav() {
 export function Admin() {
   const { profile } = useAuth()
   const isAdmin = profile?.role === 'admin'
+  const investors = canSeeInvestors(profile?.role)
   return (
     <CountsProvider>
       <div className="adm">
@@ -61,11 +65,11 @@ export function Admin() {
             <Route index element={<Overview />} />
             <Route path="inbox" element={<Inbox />} />
             <Route path="projects" element={<Projects />} />
-            <Route path="investors" element={<><PageHead title="Investors" sub="What each investor looks for. An empty criterion means no restriction, so the investor fits any project on that point. Open a row to see the original CRM text." /><Investors /></>} />
+            <Route path="investors" element={!investors ? <Navigate to="/admin" replace /> : <><PageHead title="Investors" sub="What each investor looks for. An empty criterion means no restriction, so the investor fits any project on that point. Open a row to see the original CRM text." /><Investors /></>} />
             <Route path="companies" element={<><PageHead title="Companies" sub="Sponsor verification: four checks that only Cobuildy can set. Investors see the count on every teaser. A note is required, and every change is logged. The developer is notified when a check passes." /><Companies /></>} />
             <Route path="funnel" element={<><PageHead title="Ad funnel" sub="Everyone who opens the funnel page is counted, including your own tests. The steps show how many reached each question." /><Funnel /></>} />
             <Route path="digest" element={<><PageHead title="Weekly digest" sub="The Intelligence Hub reads your sources, analyses the articles, picks the best of the week for small developers and drafts the digest. You edit and approve it. Nothing is sent from here." /><DigestPage /></>} />
-            <Route path="access" element={<><PageHead title="Access" sub={isAdmin ? 'Developers and investors can sign up on their own. An approved invitation is how staff roles (admin, expert) are created, and it also pre-assigns a role to an address. Approving here only unlocks it; the invitation email is sent separately.' : 'Invitations. Only an admin can approve or revoke them.'} /><Invitations reloadKey={0} /></>} />
+            <Route path="access" element={<><PageHead title="Access" sub={isAdmin ? 'Developers and investors can sign up on their own. An approved invitation is how staff roles (admin, expert, employee) are created, and it also pre-assigns a role to an address. Approving here only unlocks it; the invitation email is sent separately.' : 'Invitations. Only an admin can approve or revoke them.'} /><Invitations reloadKey={0} /></>} />
             <Route path="*" element={<Navigate to="/admin" replace />} />
           </Routes>
         </div>

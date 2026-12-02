@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import { supabase, rpc } from '../../lib/supabase'
-import type { InvestorReply } from '../../lib/types'
+import { canSeeInvestors, type InvestorReply } from '../../lib/types'
+import { useAuth } from '../../auth'
 
 /** What is waiting for staff, shown as badges in the menu and on the overview. */
 export interface Counts { teasers: number; requests: number; replies: number; loaded: boolean }
@@ -12,12 +13,14 @@ export const useCounts = () => useContext(Ctx)
 export const notifyChanged = (): void => { window.dispatchEvent(new Event('adm:changed')) }
 
 export function CountsProvider({ children }: { children: ReactNode }) {
+  const { profile } = useAuth()
+  const investors = canSeeInvestors(profile?.role)
   const [counts, setCounts] = useState<Counts>(none)
   const load = useCallback(async () => {
     const [t, r, rep] = await Promise.allSettled([
       supabase.from('projects').select('id', { count: 'exact', head: true }).eq('status', 'teaser_review'),
       supabase.from('access_requests').select('id', { count: 'exact', head: true }).eq('status', 'new'),
-      rpc<InvestorReply[]>('admin_investor_replies'),
+      investors ? rpc<InvestorReply[]>('admin_investor_replies') : Promise.resolve([] as InvestorReply[]),
     ])
     setCounts({
       teasers: t.status === 'fulfilled' ? t.value.count ?? 0 : 0,
@@ -25,7 +28,7 @@ export function CountsProvider({ children }: { children: ReactNode }) {
       replies: rep.status === 'fulfilled' ? rep.value.filter(x => x.stage === 'sent').length : 0,
       loaded: true,
     })
-  }, [])
+  }, [investors])
   useEffect(() => {
     void load()
     const t = window.setInterval(() => void load(), 60_000)

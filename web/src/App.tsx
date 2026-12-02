@@ -15,9 +15,9 @@ import { Investor } from './pages/Investor'
 import { Bell } from './components/Bell'
 import { AccountMenu } from './components/AccountMenu'
 import { Settings } from './pages/Settings'
-import type { Role } from './lib/types'
+import { isStaffRole, type Role } from './lib/types'
 
-const HOME: Record<Role, string> = { admin: '/admin', expert: '/admin', developer: '/developer', investor: '/investor' }
+const HOME: Record<Role, string> = { admin: '/admin', expert: '/admin', employee: '/admin', developer: '/developer', investor: '/investor' }
 
 function Shell({ children }: { children: React.ReactNode }) {
   const { profile } = useAuth()
@@ -25,7 +25,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   const path = useLocation().pathname
   const wide = path.startsWith('/developer') || path.startsWith('/investor')
   const admin = path.startsWith('/admin')
-  const staff = profile?.role === 'admin' || profile?.role === 'expert'
+  const staff = isStaffRole(profile?.role)
   return (
     <>
       <header className="top">
@@ -72,7 +72,7 @@ export function App() {
   return (
     <Shell>
       <Routes>
-        <Route path="/admin/*" element={profile.role === 'admin' || profile.role === 'expert' ? <Admin /> : <Navigate to={home} replace />} />
+        <Route path="/admin/*" element={isStaffRole(profile.role) ? <Admin /> : <Navigate to={home} replace />} />
         <Route path="/developer" element={profile.role === 'developer' ? <DeveloperHome /> : <Navigate to={home} replace />} />
         <Route path="/developer/projects/:id" element={profile.role === 'developer' ? <ProjectPage /> : <Navigate to={home} replace />} />
         <Route path="/investor" element={profile.role === 'investor' ? <Investor /> : <Navigate to={home} replace />} />

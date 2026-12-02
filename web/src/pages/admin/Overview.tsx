@@ -2,7 +2,8 @@ import { Link } from 'react-router-dom'
 import { supabase, rpc } from '../../lib/supabase'
 import { when } from '../../lib/format'
 import { Empty, ErrorLine, Pill, useLoad } from '../../components/ui'
-import { STAGE_LABEL, type DealStage, type ProjectStatus } from '../../lib/types'
+import { canSeeInvestors, STAGE_LABEL, type DealStage, type ProjectStatus } from '../../lib/types'
+import { useAuth } from '../../auth'
 import { ENTRY_LABEL, describeAnswers } from '../../lib/funnel'
 import { Kpi, PageHead, num } from './ui'
 import { useCounts } from './counts'
@@ -12,6 +13,8 @@ const STATUS: Record<ProjectStatus, string> = { draft: 'Draft', teaser_review: '
 
 export function Overview() {
   const { counts } = useCounts()
+  const { profile } = useAuth()
+  const investorsOk = canSeeInvestors(profile?.role)
   const data = useLoad(async () => {
     const [inv, act, projects, deals, funnel] = await Promise.allSettled([
       supabase.from('investors').select('id', { count: 'exact', head: true }),
@@ -46,8 +49,8 @@ export function Overview() {
       <PageHead title="Overview" sub="What needs you today and how the platform is doing." />
       <ErrorLine error={data.error} />
       <div className="kpis">
-        <Kpi label="Needs your action" value={counts.loaded ? todo : '…'} hint={todo === 0 && counts.loaded ? 'Nothing is waiting' : 'Teasers, replies, requests'} to="/admin/inbox" tone={todo > 0 ? 'warn' : 'good'} />
-        <Kpi label="Active investors" value={d ? num(d.active) : '…'} hint={d ? `of ${num(d.investors)} in the database` : ''} to="/admin/investors" />
+        <Kpi label="Needs your action" value={counts.loaded ? todo : '…'} hint={todo === 0 && counts.loaded ? 'Nothing is waiting' : investorsOk ? 'Teasers, replies, requests' : 'Teasers, requests'} to="/admin/inbox" tone={todo > 0 ? 'warn' : 'good'} />
+        {investorsOk && <Kpi label="Active investors" value={d ? num(d.active) : '…'} hint={d ? `of ${num(d.investors)} in the database` : ''} to="/admin/investors" />}
         <Kpi label="Projects on the market" value={d ? num(live) : '…'} hint={d ? `${num(Object.entries(d.projects).filter(([k]) => k !== 'discarded').reduce((a, [, n]) => a + (n ?? 0), 0))} projects in total` : ''} to="/admin/projects" />
         <Kpi label="Funnel, 7 days" value={d?.funnel ? num(opened) : '…'} hint={d?.funnel ? `opened · ${d.funnel.registered} registered${opened ? ` (${Math.round((100 * d.funnel.registered) / opened)}%)` : ''}` : ''} to="/admin/funnel" />
         <Kpi label="New leads, 7 days" value={d?.funnel ? newLeads.length : '…'} hint="left a phone, no account yet" to="/admin/funnel" tone={newLeads.length > 0 ? 'warn' : undefined} />
@@ -59,7 +62,7 @@ export function Overview() {
           {counts.loaded && todo === 0 ? <Empty>All clear.</Empty> : (
             <ul className="adm-list">
               <li><Link to="/admin/inbox?tab=teasers">Teasers to review</Link><Pill tone={counts.teasers ? 'warn' : undefined}>{counts.teasers}</Pill></li>
-              <li><Link to="/admin/inbox?tab=replies">Investor replies to record</Link><Pill tone={counts.replies ? 'warn' : undefined}>{counts.replies}</Pill></li>
+              {investorsOk && <li><Link to="/admin/inbox?tab=replies">Investor replies to record</Link><Pill tone={counts.replies ? 'warn' : undefined}>{counts.replies}</Pill></li>}
               <li><Link to="/admin/inbox?tab=requests">Requests from the website</Link><Pill tone={counts.requests ? 'warn' : undefined}>{counts.requests}</Pill></li>
             </ul>
           )}
