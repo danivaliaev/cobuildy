@@ -138,7 +138,22 @@ export function initPixel(): void {
   document.head.appendChild(s)
   w.fbq('init', id); w.fbq('track', 'PageView')
 }
-export function track(event: string, custom = false, data?: Record<string, unknown>): void {
+export function track(event: string, custom = false, data?: Record<string, unknown>, eventID?: string): void {
   const fbq = (window as unknown as { fbq?: Fbq }).fbq
-  if (fbq) fbq(custom ? 'trackCustom' : 'track', event, data)
+  if (fbq) { if (eventID) fbq(custom ? 'trackCustom' : 'track', event, data ?? {}, { eventID }); else fbq(custom ? 'trackCustom' : 'track', event, data) }
+}
+
+/** A lead worth a developer-relations call: a real ask of at least EUR 500k and the developer puts in at least 20% of the cost. */
+export const QUALIFIED_MIN_ASK = 500_000
+export const QUALIFIED_MIN_EQUITY = 0.2
+export function qualified(a: { gdv: number; ask: number; equity: number }): boolean {
+  return a.ask >= QUALIFIED_MIN_ASK && numbers(a).equityShare >= QUALIFIED_MIN_EQUITY
+}
+/** Meta's browser cookies (set by the pixel), forwarded so the server-side event can be matched to the ad click. */
+export function metaCookies(): { fbp?: string; fbc?: string } {
+  const get = (n: string) => document.cookie.split('; ').find(c => c.startsWith(n + '='))?.slice(n.length + 1)
+  const fbp = get('_fbp'); let fbc = get('_fbc')
+  const fbclid = new URLSearchParams(window.location.search).get('fbclid')
+  if (!fbc && fbclid) fbc = `fb.1.${Date.now()}.${fbclid}`
+  return { ...(fbp ? { fbp } : {}), ...(fbc ? { fbc } : {}) }
 }
