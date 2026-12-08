@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { describeAnswers, ENTRY_LABEL, complete, numbers, parseMoney, score, toCarry, verdict } from './funnel'
+import { describeAnswers, ENTRY_LABEL, complete, numbers, qualified, parseMoney, score, toCarry, verdict } from './funnel'
 import { devUpdates } from './carry'
 
 describe('parseMoney with a unit', () => {
@@ -132,5 +132,14 @@ describe('parseMoney in Spanish', () => {
   it('reads millones, mil and de euros', () => {
     expect(parseMoney('4,5 millones')).toBe(4_500_000); expect(parseMoney('750 mil')).toBe(750_000); expect(parseMoney('2 millones de euros')).toBe(2_000_000)
     expect(parseMoney('1,2M')).toBe(1_200_000); expect(parseMoney('4.500.000 €')).toBe(4_500_000)
+  })
+})
+
+describe('qualified lead', () => {
+  it('needs an ask of at least 500k and at least 20% own equity', () => {
+    expect(qualified({ gdv: 9e6, ask: 5e6, equity: 2e6 })).toBe(true)
+    expect(qualified({ gdv: 9e6, ask: 5e6, equity: 0 })).toBe(false)
+    expect(qualified({ gdv: 9e6, ask: 4e5, equity: 4e5 })).toBe(false)
+    expect(qualified({ gdv: 9e6, ask: 8e5, equity: 2e5 })).toBe(true)
   })
 })

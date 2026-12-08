@@ -10,7 +10,7 @@ import { ConsentBanner } from '../components/ConsentBanner'
 import { getConsent } from '../lib/consent'
 import { save, sessionId, trafficSource, validName, validPhone } from '../lib/funnelTrack'
 import {
-  COUNTRIES, PERMITS, REGIONS, STAGES, cleanCity, STRATEGY, complete, initPixel, numbers, parseMoney, score, toCarry, track, verdictKey,
+  COUNTRIES, PERMITS, REGIONS, STAGES, cleanCity, STRATEGY, complete, initPixel, metaCookies, numbers, qualified, parseMoney, score, toCarry, track, verdictKey,
   type Answers, type Complete, type Matches, type Strategy, type Unit,
 } from '../lib/funnel'
 
@@ -89,7 +89,13 @@ export function Funnel() {
     if (!complete(a)) return
     setContactBad(null); setWho({ name: n, phone: ph })
     void save(sid, { step: 8, answers: a, name: n, phone: ph })
-    track('Lead')
+    const q = qualified(a), sc = score(a).total
+    track('Lead', false, { content_name: 'funnel_es', value: q ? 1 : 0, currency: 'EUR', score: sc, qualified: q }, `${sid}-lead`)
+    if (q) track('QualifiedLead', true, { score: sc }, `${sid}-qlead`)
+    // Server-side twin of the same events (deduplicated by event id). It reads the answers from the database and only runs when marketing cookies were accepted.
+    if (getConsent() === 'granted') {
+      void supabase.functions.invoke('meta-capi', { body: { id: sid, url: window.location.href.split('#')[0], ...metaCookies() } }).then(() => undefined, () => undefined)
+    }
     finish(a, { name: n, phone: ph })
   }
 
