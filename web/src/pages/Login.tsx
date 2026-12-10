@@ -3,10 +3,10 @@ import { supabase, errText } from '../lib/supabase'
 import { ErrorLine } from '../components/ui'
 import { hasFunnelCarry } from '../lib/carry'
 import { knownSessionId } from '../lib/funnelTrack'
-import { useT } from '../i18n'
+import { getLang, useT } from '../i18n'
 
-/** Tells the database which funnel session this sign-in comes from, so staff see the phone the person left even before they open the link. */
-const funnelData = (): Record<string, string> => { const id = knownSessionId(); return id ? { funnel_sid: id } : {} }
+/** Tells the database which funnel session this sign-in comes from (and the language, so the email can be written in it), so staff see the phone the person left even before they open the link. */
+const funnelData = (): Record<string, string> => { const id = knownSessionId(); return { lang: getLang(), ...(id ? { funnel_sid: id } : {}) } }
 
 export function Login() {
   const t = useT()
