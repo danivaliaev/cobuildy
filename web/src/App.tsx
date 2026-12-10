@@ -55,7 +55,7 @@ function SignedOut() {
   const { pathname, search, hash } = useLocation()
   const returning = /[?&#](code|access_token|error)=/.test(search + hash)
   const toLanding = pathname !== '/login' && !returning
-  useEffect(() => { if (toLanding) window.location.replace((/^\/es(\/|$)/.test(pathname) || (!/^\/pt(\/|$)/.test(pathname) && detectLang() === 'es') ? '/landing-es.html' : '/landing.html') + search) }, [toLanding]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (toLanding) window.location.replace((/^\/pt(\/|$)/.test(pathname) ? '/landing-pt.html' : /^\/es(\/|$)/.test(pathname) ? '/landing-es.html' : detectLang() === 'pt' ? '/landing-pt.html' : detectLang() === 'es' ? '/landing-es.html' : '/landing.html') + search) }, [toLanding]) // eslint-disable-line react-hooks/exhaustive-deps
   return toLanding ? <div className="login"><span className="muted">{tr('Loading…', 'Cargando…')}</span></div> : <Login />
 }
 

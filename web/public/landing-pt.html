@@ -1,0 +1,1019 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cobuildy: encontre o capital certo para o seu projeto imobiliário</title>
+<meta name="description" content="A Cobuildy liga projetos imobiliários de Espanha e Portugal a investidores de dívida e de capital.">
+<link rel="alternate" hreflang="en" href="https://cobuildy.com/">
+<link rel="alternate" hreflang="es" href="https://cobuildy.com/landing-es.html">
+<link rel="alternate" hreflang="pt" href="https://cobuildy.com/landing-pt.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: split hero. Left, the promise (changes with "I'm a developer / investor"). Right, a working agent demo that answers
+   with real numbers before sign-up. Below: 24/7 agent log, 90/10 split of automated vs human work, success-fee band, steps, cases, FAQ.
+   One recurring motif: the site-plan grid. Blue is the only accent; green/amber only mark state. */
+:root{
+  --bg:#fafafa; --surface:#ffffff; --ink:#111111; --ink-2:#5b5a55; --line:#e4e3de;
+  --plan:#0f3d17; --plan-soft:#e6efe7; --good:#1b6b3a; --good-soft:#e3f1e8; --warn:#8a5a00; --warn-soft:#fbf1d9;
+  --lime:#eafc53; --brand:#0f3d17; --on-brand:#ffffff; --on-brand-accent:#eafc53; --mark:#eafc53; --em:#0f3d17;
+  --f-display:'Instrument Serif',Georgia,'Times New Roman',serif;
+  --f-body:'Instrument Sans',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+  --f-mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e110e; --surface:#171a17; --ink:#f3f2ee; --ink-2:#a9aca3; --line:#2a2e2a;
+  --plan:#8fd19a; --plan-soft:#15261a; --good:#6fcf9b; --good-soft:#15261a; --warn:#e0b45a; --warn-soft:#2c2412;
+  --lime:#eafc53; --brand:#eafc53; --on-brand:#111111; --on-brand-accent:#111111; --mark:transparent; --em:#eafc53; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e110e; --surface:#171a17; --ink:#f3f2ee; --ink-2:#a9aca3; --line:#2a2e2a;
+  --plan:#8fd19a; --plan-soft:#15261a; --good:#6fcf9b; --good-soft:#15261a; --warn:#e0b45a; --warn-soft:#2c2412;
+  --lime:#eafc53; --brand:#eafc53; --on-brand:#111111; --on-brand-accent:#111111; --mark:transparent; --em:#eafc53; color-scheme:dark}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.55 var(--f-body);-webkit-font-smoothing:antialiased;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0}
+a{color:inherit}
+h1,h2,h3{margin:0;font-weight:400;text-wrap:pretty}
+p{margin:0}
+:focus-visible{outline:2px solid var(--plan);outline-offset:3px;border-radius:6px}
+.wrap{max-width:1180px;margin:0 auto}
+.mono{font-family:var(--f-mono);font-size:12px;letter-spacing:.04em;text-transform:uppercase}
+.muted{color:var(--ink-2)}
+[hidden]{display:none!important}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 24px;border-radius:999px;border:1px solid var(--brand);
+  background:var(--brand);color:var(--on-brand);font:500 15px var(--f-body);text-decoration:none;cursor:pointer;transition:transform .15s}
+.btn:hover{transform:translateY(-1px)}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.sm{height:38px;padding:0 16px;font-size:14px}
+.btn.soft{background:var(--surface);color:var(--ink);border-color:var(--line)}
+.btn.plan{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.btn.block{width:100%}
+
+/* nav */
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
+.nav{display:flex;align-items:center;gap:22px;height:68px}
+.logo{font-family:"Instrument Sans","Helvetica Neue",Helvetica,Arial,sans-serif;font-weight:600;font-size:21px;letter-spacing:-.02em;line-height:1;text-transform:uppercase;text-decoration:none;color:var(--ink);display:flex;align-items:center}
+.nav nav{display:flex;gap:22px;margin-left:12px;font-size:14.5px}
+.nav nav a{text-decoration:none;color:var(--ink-2)}
+.nav nav a:hover{color:var(--ink)}
+.sp{flex:1}
+.menu{position:relative}
+.menu summary{list-style:none;display:inline-flex;align-items:center;height:38px;padding:0 16px;border-radius:999px;border:1px solid var(--ink);font:500 14px var(--f-body);cursor:pointer}
+.menu summary::-webkit-details-marker{display:none}
+.menu summary::after{content:none}
+.menu[open] summary{background:var(--surface)}
+.menu .pop{position:absolute;right:0;top:46px;width:300px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:8px;z-index:40;display:grid;gap:2px;box-shadow:0 12px 40px rgba(0,0,0,.12)}
+.menu .pop a,.menu .pop span.off{display:block;padding:12px 14px;border-radius:12px;text-decoration:none}
+.menu .pop a:hover{background:var(--plan-soft)}
+.menu .pop b{display:block;font-weight:500}
+.menu .pop small{color:var(--ink-2);font-size:13px}
+.menu .pop span.off{opacity:.6}
+
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:44px;align-items:start;padding-block:36px 64px;position:relative}
+.grid-bg{position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:56px 56px;opacity:.5;
+  -webkit-mask-image:radial-gradient(ellipse 70% 70% at 30% 30%,#000 15%,transparent 75%);mask-image:radial-gradient(ellipse 70% 70% at 30% 30%,#000 15%,transparent 75%)}
+.seg{display:inline-flex;padding:4px;border-radius:999px;background:var(--surface);border:1px solid var(--line);gap:2px}
+.seg button{border:0;background:transparent;color:var(--ink-2);font:500 14px var(--f-body);height:36px;padding:0 18px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--brand);color:var(--on-brand)}
+.hero h1{font-family:var(--f-display);font-size:clamp(42px,5.6vw,76px);line-height:.99;letter-spacing:-.03em;margin:22px 0 20px}
+.hero h1 em{font-style:italic;color:var(--em);background:linear-gradient(transparent 64%,var(--mark) 64% 90%,transparent 90%);-webkit-box-decoration-break:clone;box-decoration-break:clone;padding:0 .06em}
+.lede{display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin:22px 0 0;max-width:none}
+.lede span{display:block;width:fit-content;max-width:100%;padding:9px 20px;border-radius:999px;background:var(--surface);border:1.5px solid var(--line);font:500 clamp(17px,1.6vw,20px)/1.3 var(--f-body);color:var(--ink)}
+
+.lede.plain{max-width:54ch}.lede.plain span{display:inline;width:auto;border:0;background:none;border-radius:0;padding:0;font:400 clamp(18px,1.7vw,21px)/1.55 var(--f-body)}
+.lede b{font-weight:600;color:var(--brand)}
+.proof{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0 28px;padding:0;list-style:none}
+.proof li{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 13px;font-size:13.5px}
+.proof:empty{display:none}.proof:empty+.cta-row{margin-top:32px}
+.proof li b{color:var(--plan);font-weight:600}
+.cta-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.small{font-size:13.5px;color:var(--ink-2)}
+
+/* demo card */
+.demo{background:var(--surface);border:1px solid var(--line);border-radius:26px;padding:22px;min-width:0;box-shadow:0 1px 0 var(--line)}
+.demo-h{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.live{display:inline-flex;gap:7px;align-items:center;color:var(--good)}
+.live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--good);animation:pulse 2s infinite}
+@keyframes pulse{50%{opacity:.35}}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-grid .full{grid-column:1/-1}
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.field label,.lbl{font:500 11.5px var(--f-mono);letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2)}
+select,input[type=text],input[type=email]{width:100%;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:400 15px var(--f-body);padding:0 12px}
+.range-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.range-row b{font:500 15px var(--f-body);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--plan);height:26px;margin:0}
+.chipset{display:flex;flex-wrap:wrap;gap:6px}
+.chipset button{height:34px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 13.5px var(--f-body);cursor:pointer}
+.chipset button[aria-pressed="true"]{background:var(--plan);border-color:var(--plan);color:var(--bg)}
+.res{margin-top:18px;padding-top:18px;border-top:1px dashed var(--line);display:grid;gap:14px}
+.big{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.big b{font:400 64px/1 var(--f-display);color:var(--plan);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.big span{color:var(--ink-2);max-width:30ch;font-size:15px;line-height:1.35}
+.stack{display:flex;height:8px;border-radius:5px;overflow:hidden;background:var(--line);gap:2px}
+.stack i{display:block;height:100%;transition:width .35s}
+.stack .a{background:var(--plan)} .stack .b{background:var(--plan-soft);box-shadow:inset 0 0 0 1px var(--plan)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-2)}
+.legend span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;background:var(--plan);vertical-align:-1px}
+.legend .lb::before{background:var(--plan-soft);box-shadow:inset 0 0 0 1px var(--plan)}
+.legend .lc::before{background:var(--line)}
+.say{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start;background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:14px}
+.av{width:28px;height:28px;border:1.5px solid var(--plan);display:grid;place-items:center;border-radius:7px}
+.av i{width:10px;height:10px;background:var(--plan);display:block}
+.say ul{margin:0;padding:0;list-style:none;display:grid;gap:8px;font-size:14.5px}
+.say li::before{content:"";display:inline-block;width:6px;height:6px;background:var(--plan);margin-right:9px;vertical-align:2px}
+.rows{display:grid;gap:0}
+.rows .r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.rows .r:first-child{border-top:0}
+.rows .r small{color:var(--ink-2);grid-column:1/-1}
+.pill{font:500 11px var(--f-mono);letter-spacing:.05em;text-transform:uppercase;padding:3px 9px;border-radius:999px;background:var(--good-soft);color:var(--good);align-self:start;white-space:nowrap}
+.pill.b{background:var(--plan-soft);color:var(--plan)}
+.demo-f{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:2px}
+.demo-f .small{flex:1;min-width:200px}
+
+/* sections */
+section,.band{padding-block:84px}
+.eyebrow{color:var(--plan);margin-bottom:16px;display:block}
+.h2{font-family:var(--f-display);font-size:clamp(34px,5vw,56px);line-height:1.04;letter-spacing:-.02em}
+.sub{color:var(--ink-2);font-size:18px;max-width:58ch;margin-top:16px}
+.center{text-align:center}.center .sub{margin-inline:auto}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:22px}
+
+/* agent log */
+.split{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:48px;align-items:center}
+.know{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
+.know span{border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13.5px;color:var(--ink-2);background:var(--surface)}
+.log{padding:8px 20px;min-width:0}
+.log-h{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);gap:10px;flex-wrap:wrap}
+.ev{display:grid;grid-template-columns:52px 1fr;gap:14px;padding:13px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.ev:last-child{border-bottom:0}
+.ev time{font:500 12px var(--f-mono);color:var(--ink-2);padding-top:2px}
+.ev.new{animation:in .5s}
+@keyframes in{from{opacity:0;transform:translateY(-6px)}}
+.ev em{font-style:normal;font:500 11px var(--f-mono);letter-spacing:.04em;text-transform:uppercase;color:var(--warn);background:var(--warn-soft);padding:1px 7px;border-radius:999px;margin-left:6px;white-space:nowrap}
+
+/* 90 / 10 */
+.alt{background:var(--surface);border-block:1px solid var(--line)}
+.ninety{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,4fr) minmax(0,4fr);gap:16px;margin-top:44px}
+.ninety>div{border:1px solid var(--line);border-radius:22px;padding:26px;background:var(--bg);min-width:0}
+.ninety .pct{font:400 clamp(80px,10vw,132px)/.9 var(--f-display);color:var(--plan);letter-spacing:-.04em}
+.ninety h3{font:500 12px var(--f-mono);letter-spacing:.05em;text-transform:uppercase;margin-bottom:16px}
+.ninety ul{margin:0;padding:0;list-style:none;display:grid;gap:11px;font-size:15px}
+.ninety li{display:grid;grid-template-columns:14px 1fr;gap:10px;align-items:start}
+.ninety li::before{content:"";width:9px;height:9px;margin-top:6px;background:var(--plan)}
+.ninety .h li::before{background:transparent;border:1.5px solid var(--ink)}
+.cmp{margin-top:56px;border:1px solid var(--line);border-radius:22px;overflow:hidden;background:var(--bg)}
+.cmp .row{display:grid;grid-template-columns:1.1fr 1.4fr 1.4fr;border-top:1px solid var(--line)}
+.cmp .row:first-child{border-top:0;background:var(--surface)}
+.cmp .row>div{padding:16px 20px;font-size:15px;min-width:0}
+.cmp .row>div:first-child{color:var(--ink-2)}
+.cmp .row>div:last-child{background:var(--plan-soft)}
+.cmp .row:first-child>div{font:500 12px var(--f-mono);letter-spacing:.05em;text-transform:uppercase}
+.cmp .row:first-child>div:last-child{color:var(--plan)}
+
+/* fee band */
+.fee{background:#0f3d17;color:#fafafa;border-radius:32px;padding:clamp(28px,5vw,64px);display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:40px;align-items:center}
+.fee .h2{color:#fafafa}
+.fee .eyebrow{color:#fafafa;opacity:.7}
+.fee .sub{color:rgba(250,250,250,.76)}
+.fee .btn{background:#eafc53;border-color:#eafc53;color:#111}
+.fee ul{margin:0;padding:0;list-style:none;display:grid;gap:0}
+.fee li{padding:16px 0;border-top:1px solid rgba(250,250,250,.2);display:grid;gap:2px}
+.fee li:first-child{border-top:0}
+.fee li b{font:400 26px var(--f-display)}
+.fee li:first-child b{color:#eafc53}
+.fee li span{color:rgba(250,250,250,.72);font-size:15px}
+
+/* steps / cases */
+.steps3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:44px}
+.steps3 article{padding:26px;display:flex;flex-direction:column;gap:10px}
+.steps3 .t{color:var(--plan)}
+.steps3 h3{font:400 30px/1.08 var(--f-display)}
+.steps3 p{color:var(--ink-2);font-size:15.5px}
+.cases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:40px}
+.case{padding:24px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.case .city{font:400 34px/1 var(--f-display)}
+.case dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:14.5px}
+.case dt{color:var(--ink-2)}.case dd{margin:0;text-align:right}
+.tag{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--plan-soft);color:var(--plan);font:500 12px var(--f-mono);letter-spacing:.04em;width:fit-content}
+.fine{font-size:13px;color:var(--ink-2);margin-top:16px}
+.team{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:36px}
+.person{display:flex;gap:16px;align-items:center}
+.pav{width:56px;height:56px;border-radius:50%;background:var(--plan-soft);color:var(--plan);display:grid;place-items:center;font:400 22px var(--f-display);flex:none}
+.person b{font-weight:500;display:block}.person span{color:var(--ink-2);font-size:14px}
+
+/* faq */
+.faq{max-width:780px;margin:36px auto 0}
+details.q{border-top:1px solid var(--line);padding:18px 0}
+details.q:last-child{border-bottom:1px solid var(--line)}
+details.q summary{cursor:pointer;font:500 18px var(--f-body);list-style:none;display:flex;justify-content:space-between;gap:16px}
+details.q summary::-webkit-details-marker{display:none}
+details.q summary::after{content:"+";font-size:22px;line-height:1;color:var(--ink-2)}
+details.q[open] summary::after{content:"–"}
+details.q p{color:var(--ink-2);margin-top:12px;max-width:62ch}
+
+.final{text-align:center;padding-block:40px 90px}
+.final .cta-row{justify-content:center;margin-top:28px}
+
+footer{border-top:1px solid var(--line);padding-block:44px 56px;font-size:14px;color:var(--ink-2)}
+.foot{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:32px}
+.foot h4{font:500 12px var(--f-mono);letter-spacing:.05em;text-transform:uppercase;margin:0 0 12px;color:var(--ink)}
+.foot a{display:block;text-decoration:none;margin-bottom:8px}
+.cert{display:flex;align-items:center;gap:12px;margin-top:32px;padding-top:20px;border-top:1px solid var(--line);color:var(--ink)}.cert b{font-weight:600;letter-spacing:.04em;font-size:13px;padding:5px 9px;border:1px solid var(--line);border-radius:6px}.cert p{margin:0;font-size:13.5px;line-height:1.45}.cert a{color:inherit;text-decoration:underline;text-underline-offset:2px}.cert+.legal{margin-top:20px;border-top:0;padding-top:0}
+.legal{margin-top:36px;padding-top:24px;border-top:1px solid var(--line);font-size:12.5px;max-width:90ch}
+
+/* sign-up dialog */
+.ov{position:fixed;inset:0;z-index:60;background:color-mix(in srgb,var(--ink) 55%,transparent);display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));overflow:auto}
+.dlg{background:var(--surface);border:1px solid var(--line);border-radius:26px;padding:26px;width:min(480px,100%);display:grid;gap:16px;position:relative}
+.dlg h2{font:400 34px/1.05 var(--f-display)}
+.x{position:absolute;right:14px;top:14px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:18px;line-height:1}
+.carry{border:1px dashed var(--line);border-radius:14px;padding:12px 14px;font-size:14px;display:grid;gap:3px}
+.carry span{color:var(--ink-2)}
+.steps-next{margin:0;padding:0;list-style:none;display:grid;gap:8px;font-size:14.5px}
+.steps-next li::before{content:"";display:inline-block;width:6px;height:6px;background:var(--plan);margin-right:9px;vertical-align:2px}
+
+/* chat demo */
+.link{border:0;background:none;color:var(--ink-2);font:500 13px var(--f-body);text-decoration:underline;cursor:pointer;padding:4px}
+.prog{display:flex;gap:4px;margin-bottom:12px}
+.prog span{flex:1;min-width:0}
+.prog i{display:block;height:4px;border-radius:3px;background:var(--line)}
+.prog .done i{background:var(--ink)}.prog .now i{background:var(--plan)}
+.prog em{display:block;margin-top:5px;font:500 10px var(--f-mono);letter-spacing:.03em;text-transform:uppercase;font-style:normal;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prog .now em{color:var(--plan)}
+.mstrip{display:grid;gap:8px;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
+.mstrip .big b{font-size:44px}
+.mstrip .big span{font-size:14px;max-width:none}
+.cmsgs{max-height:min(340px,45vh);min-height:0;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:14px 2px;margin-top:6px;scrollbar-width:thin}
+.m{max-width:94%;display:flex;flex-direction:column;gap:5px}
+.m.u{align-self:flex-end;align-items:flex-end}
+.m .b{padding:9px 13px;border-radius:16px;font-size:15px;white-space:pre-wrap}
+.m.a .b{background:var(--bg);border:1px solid var(--line);border-top-left-radius:6px}
+.m.a .b.rich{white-space:normal;display:grid;gap:12px;width:100%}
+.m.a:has(.rich){max-width:100%}
+.m.u .b{background:var(--brand);color:var(--on-brand);border-top-right-radius:6px}
+.who{font:500 10.5px var(--f-mono);letter-spacing:.05em;text-transform:uppercase;color:var(--ink-2);display:flex;gap:6px;align-items:center}
+.who i{width:9px;height:9px;border:1.4px solid var(--plan);display:inline-block;position:relative}
+.who i::after{content:"";position:absolute;inset:1.5px;background:var(--plan)}
+.typing{display:flex;gap:4px;align-items:center;height:36px}
+.typing i{width:6px;height:6px;border-radius:50%;background:var(--ink-2);animation:pulse 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+.b ul.sl{margin:0;padding:0;list-style:none;display:grid;gap:7px;font-size:14.5px}
+.b ul.sl li::before{content:"";display:inline-block;width:6px;height:6px;background:var(--plan);margin-right:9px;vertical-align:2px}
+.cchips{position:relative;padding:14px 14px 12px;margin:0 -14px;border-radius:16px;display:flex;flex-direction:column;gap:8px}
+.cchips::before{content:"";position:absolute;top:0;left:14px;right:14px;border-top:1px solid var(--line)}
+.cchips .lbl{display:block}
+.cchips .set{display:flex;flex-wrap:wrap;gap:6px}
+.cchips button{min-height:36px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 14px var(--f-body);cursor:pointer;text-align:left}
+.cchips button:hover{border-color:var(--ink-2)}
+.cchips button.go{border-color:var(--plan);background:var(--plan-soft);color:var(--plan)}
+.cchips button[aria-pressed="true"]{background:var(--plan);border-color:var(--plan);color:var(--bg)}
+.cchips button:disabled{opacity:.45;cursor:default}
+/* first-view hint: the question and its answers breathe three times, once per visit */
+.demo.hint{animation:breathed 1.8s ease-in-out 3}
+@keyframes breathed{0%,100%{border-color:var(--line);box-shadow:0 1px 0 var(--line),0 0 0 0 transparent}50%{border-color:var(--plan);box-shadow:0 1px 0 var(--line),0 0 38px 4px color-mix(in srgb,var(--lime) 50%,transparent)}}
+.cchips.hint{outline:2px solid transparent;outline-offset:0;animation:breathe 1.8s ease-in-out 3}
+.cchips.hint::before{border-top-color:transparent}
+.cmsgs.hint .m.a:last-child .b{animation:breatheb 1.8s ease-in-out 3}
+@keyframes breathe{0%,100%{outline-color:transparent;box-shadow:0 0 0 0 transparent}50%{outline-color:var(--plan);box-shadow:0 0 26px 4px color-mix(in srgb,var(--lime) 55%,transparent)}}
+@keyframes breatheb{0%,100%{border-color:var(--line);box-shadow:0 0 0 0 transparent}50%{border-color:var(--plan);box-shadow:0 0 20px 3px color-mix(in srgb,var(--lime) 50%,transparent)}}
+/* a chosen answer turns green with a tick, then flies into the user's message */
+.cchips button.picked{background:var(--plan);border-color:var(--plan);color:var(--bg);transition:background .18s,color .18s,border-color .18s}
+.cchips button.picked::before{content:"\2713\00a0"}
+.fly{position:fixed;z-index:60;display:flex;align-items:center;padding:0 14px;margin:0;border:1px solid var(--plan);border-radius:999px;background:var(--plan);color:var(--bg);font:500 14px var(--f-body);white-space:nowrap;overflow:hidden;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.14)}
+.fly .ck{display:inline-block;overflow:hidden;max-width:1.2em;margin-right:6px}
+.m.u .b.hold{visibility:hidden}
+.m.u .b.pop{animation:pop .22s ease-out}
+@keyframes pop{0%{transform:scale(.96)}60%{transform:scale(1.03)}100%{transform:scale(1)}}
+.cin{display:flex;gap:8px;margin-top:10px}
+.cback{margin-top:6px}.cback .link{font-size:15px;padding:6px 2px}.cback .link[hidden]{display:none}
+.cin input{flex:1;min-width:0;height:46px;border-radius:999px;padding:0 18px}
+.send{width:46px;height:46px;border-radius:50%;border:0;background:var(--brand);color:var(--on-brand-accent);font-size:20px;cursor:pointer;flex:none}
+@media (max-width:640px){.cmsgs{max-height:min(300px,42vh)}.prog em{display:none}}
+@media (max-width:980px){
+  .nav nav{display:none}
+  .hero,.split,.fee{grid-template-columns:1fr;gap:32px}
+  .ninety,.steps3,.cases,.team{grid-template-columns:1fr}
+  .foot{grid-template-columns:1fr 1fr}
+  section,.band{padding-block:60px}
+}
+@media (max-width:640px){
+  .nav .btn.sm.hide-s{display:none}
+  .form-grid{grid-template-columns:1fr}
+  .cmp .row{grid-template-columns:1fr}
+  .cmp .row:first-child{display:none}
+  .cmp .row>div{padding:10px 18px}
+  .cmp .row>div:first-child{font:500 12px var(--f-mono);letter-spacing:.05em;text-transform:uppercase;padding-top:16px}
+  .cmp .row>div:nth-child(2)::before{content:"Traditional team · ";color:var(--ink-2)}
+  .cmp .row>div:nth-child(3){padding-bottom:16px}
+  .cmp .row>div:nth-child(3)::before{content:"Cobuildy · ";color:var(--plan);font-weight:500}
+  .foot{grid-template-columns:1fr}
+  .menu .pop{width:min(300px,calc(100vw - 32px))}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn,.stack i{transition:none}.live::before,.ev.new{animation:none}.demo.hint,.cchips.hint,.cmsgs.hint .m.a:last-child .b,.m.u .b.pop{animation:none}}
+
+/* clarity pass (prototype): larger type, explicit instruction, chat directly under the headline on phones */
+#d-tag{font:600 15px var(--f-body);letter-spacing:0;text-transform:none}
+.demo-h .link{font-size:15px}
+.cchips{gap:12px;padding:16px 14px 14px}
+.cchips .step{display:flex;align-items:center;gap:10px;font:600 17px/1.3 var(--f-body);color:var(--ink)}
+.cchips .step b{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 9px;border-radius:999px;background:var(--brand);color:var(--on-brand);font:600 14px var(--f-body);white-space:nowrap}
+.cchips .step .arr{margin-left:auto;font-size:24px;line-height:1;color:var(--plan);animation:nudgey 1.2s ease-in-out 4}
+@keyframes nudgey{50%{transform:translateY(5px)}}
+.cchips .lbl{font:600 16px var(--f-body);letter-spacing:0;text-transform:none;color:var(--ink)}
+.cchips .set{gap:10px}
+.cchips button{min-height:48px;padding:10px 18px;font-size:17px}
+.cin input{height:52px;font-size:17px}
+.send{width:52px;height:52px}
+.m .b{font-size:17px;line-height:1.45}
+.who{font-size:12.5px}
+.prog em{font-size:12px}
+.mstrip .big span{font-size:15.5px}
+.hero #h-note{font-size:16px;color:var(--ink-2)}
+@media (max-width:980px){
+  .hero{gap:20px}
+  .hl{display:contents}
+  .hl>.seg{order:1;justify-self:start}.hl>h1{order:2;margin:0}.demo{order:3}
+  .hl>.lede{order:4}.hl>.proof{order:5;margin:0}.hl>.cta-row{order:6}.hl>#h-note{order:7}
+  #h-cta,#h-note{display:none}
+}
+@media (max-width:640px){
+  .demo{padding:16px}.demo-h{margin-bottom:8px}.prog{margin-bottom:8px}
+  .mstrip{padding:8px 12px;gap:6px}.mstrip .big{gap:8px}.mstrip .big b{font-size:30px}.mstrip .big span{font-size:14px}
+  .cmsgs{padding:8px 2px;margin-top:2px}.m .b{font-size:16px;padding:8px 12px}
+  .cchips{padding:12px 14px 10px;gap:10px}
+}
+@media (prefers-reduced-motion:reduce){.cchips .step .arr{animation:none}}
+
+.langsw{font:500 12px var(--f-mono);letter-spacing:.06em;color:var(--ink-2);text-decoration:none;padding:6px 4px}a.langsw:hover{color:var(--ink);text-decoration:underline}b.langsw.on{color:var(--ink);border-bottom:2px solid var(--plan);margin-right:6px}
+</style>
+
+<header>
+  <div class="wrap nav">
+    <a class="logo" href="#top" aria-label="Cobuildy">Cobuildy</a>
+    <nav aria-label="Main">
+      <a href="#agent">O seu agente</a>
+      <a href="#automation">Automatização</a>
+      <a href="#fee">Comissão de sucesso</a>
+      <a href="#how">Como funciona</a>
+      <a href="#faq">Perguntas</a>
+    </nav>
+    <span class="sp"></span>
+    <a class="langsw" href="/landing.html" hreflang="en" lang="en" aria-label="English" onclick="try{localStorage.setItem('cb.lang','en')}catch(e){}">EN</a><a class="langsw" href="/landing-es.html" hreflang="es" lang="es" aria-label="Español" onclick="try{localStorage.setItem('cb.lang','es')}catch(e){}">ES</a><b class="langsw on" aria-current="true">PT</b>
+    <a class="btn ghost sm" id="login" onclick="saveCarry()" href="/login">Entrar</a>
+    <button class="btn sm hide-s" type="button" data-signup="">Comece grátis</button>
+  </div>
+</header>
+
+<main id="top">
+<div class="wrap hero">
+  <div class="grid-bg" aria-hidden="true"></div>
+  <div class="hl">
+    <div class="seg" role="group" aria-label="Sou">
+      <button id="aud-dev" aria-pressed="true" type="button">Sou promotor</button>
+      <button id="aud-inv" aria-pressed="false" type="button">Sou investidor</button>
+    </div>
+    <h1 id="h-title"></h1>
+    <p class="lede" id="h-lede"></p>
+    <ul class="proof" id="proof" aria-label="Dados-chave">
+      <li><b>Só comissão de sucesso</b>, paga-se quando o capital chega</li>
+      <li><b>24/7</b> um agente do seu lado</li>
+      <li><b>Mais de 90 %</b> do trabalho rotineiro, automatizado</li>
+      <li>Aprova cada envio</li>
+    </ul>
+    <div class="cta-row">
+      <button class="btn" type="button" id="h-cta">Responda à primeira pergunta</button>
+      <a class="btn ghost" href="#how">Veja como funciona</a>
+    </div>
+    <p class="small" style="margin-top:14px" id="h-note"></p>
+  </div>
+
+  <div class="demo" id="demo">
+    <div class="demo-h"><span class="mono live" id="d-tag">Experimente o seu agente agora</span><button class="link" type="button" id="c-reset">Recomeçar</button></div>
+    <div class="prog" id="c-prog" aria-hidden="true"></div>
+    <div class="mstrip" aria-live="polite">
+      <div class="big"><b id="m-n">0</b><span id="m-l"></span></div>
+      <div class="stack" aria-hidden="true"><i class="a" id="s-a"></i><i class="b" id="s-b"></i></div>
+    </div>
+    <div class="cmsgs" id="c-msgs" aria-live="polite"></div>
+    <div class="cchips" id="c-chips"></div>
+    <form class="cin" id="c-form" autocomplete="off">
+      <input id="c-in" type="text" aria-label="Mensagem para o agente" placeholder="Ou escreva a sua resposta">
+      <button class="send" type="submit" aria-label="Enviar">↑</button>
+    </form>
+    <div class="cback"><button class="link" type="button" id="c-back" aria-label="Voltar à pergunta anterior" hidden>← Voltar</button></div>
+  </div>
+</div>
+
+<div class="band" id="agent" style="padding-block:40px 84px">
+  <div class="wrap split">
+    <div>
+      <span class="eyebrow mono">O seu agente</span>
+      <h2 class="h2" id="ag-h">Um agente que nunca se desliga</h2>
+      <p class="sub" id="ag-p"></p>
+      <div class="know" id="ag-know"></div>
+    </div>
+    <div class="card log" aria-label="Atividade do agente">
+      <div class="log-h"><span class="mono live">Registo do agente</span></div>
+      <div id="log"></div>
+    </div>
+  </div>
+</div>
+
+<div class="alt" id="automation">
+  <div class="wrap" style="padding-block:84px">
+    <div class="center">
+      <span class="eyebrow mono">Automatização com pessoas ao comando</span>
+      <h2 class="h2">O agente faz o trabalho rotineiro. As pessoas tomam as decisões.</h2>
+      <p class="sub">Uma equipa de consultoria tradicional precisa de analistas que estudem o mercado, gestores que procurem correspondências e façam o acompanhamento, e associados que preparem documentos. O nosso agente faz esse trabalho para todos os clientes ao mesmo tempo. As decisões com risco ficam nas mãos de uma pessoa.</p>
+    </div>
+    <div class="ninety">
+      <div><span class="pct">+90 %</span><p class="muted" style="margin-top:14px;font-size:16px">das ações rotineiras estão automatizadas: pesquisa, correspondência, redação, acompanhamento e relatórios.</p></div>
+      <div><h3>O agente trata de</h3><ul>
+        <li>Acompanhar cada financiador, fundo e investidor particular e o que cada um pede</li>
+        <li>Montar o perfil do projeto a partir das suas palavras e dos seus documentos</li>
+        <li>Detetar lacunas e contradições antes de um investidor o fazer</li>
+        <li>Fazer corresponder projetos e mandatos e recalcular quando qualquer das partes muda</li>
+        <li>Redigir teasers, perguntas e acompanhamentos</li>
+        <li>Insistir por respostas que não chegam e preparar o relatório semanal</li>
+      </ul></div>
+      <div class="h"><h3>Uma pessoa decide</h3><ul>
+        <li>O que o projeto diz sobre si próprio</li>
+        <li>Que investidores o veem e quando</li>
+        <li>Cada mensagem antes de ser enviada</li>
+        <li>Preço, condições e estrutura</li>
+        <li>Revisão jurídica e assinatura</li>
+        <li>A decisão final de investimento</li>
+      </ul></div>
+    </div>
+
+    <div class="cmp" role="table" aria-label="Equipa de consultoria tradicional face à Cobuildy">
+      <div class="row" role="row"><div role="columnheader"></div><div role="columnheader">Equipa tradicional</div><div role="columnheader">Cobuildy</div></div>
+      <div class="row" role="row"><div role="cell">Horário</div><div role="cell">Horário de escritório, repartido entre clientes</div><div role="cell">Cada minuto dedicado ao seu mandato</div></div>
+      <div class="row" role="row"><div role="cell">Conhecimento do mercado</div><div role="cell">Contactos nas mãos de pessoas concretas</div><div role="cell">Todo o mercado, atualizado pelo agente</div></div>
+      <div class="row" role="row"><div role="cell">Primeira pré-seleção</div><div role="cell">De dias a semanas de pesquisa manual</div><div role="cell">Minutos. Experimente acima.</div></div>
+      <div class="row" role="row"><div role="cell">Custo ao crescer o volume</div><div role="cell">Sobe com a equipa</div><div role="cell">Desce com cada projeto de que o agente aprende</div></div>
+      <div class="row" role="row"><div role="cell">O que paga</div><div role="cell">Avenças fixas mais comissões</div><div role="cell">Só por resultados. Sem pagamento inicial.</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="wrap" id="fee" style="padding-block:84px">
+  <div class="fee">
+    <div>
+      <span class="eyebrow mono">Como cobramos</span>
+      <h2 class="h2">Paga quando o capital chega.</h2>
+      <p class="sub">Uma única comissão de sucesso, paga apenas quando o capital chega. Como um único agente acompanha todos os projetos ao mesmo tempo, cada novo projeto custa-nos muito pouco mais.</p>
+      <div class="cta-row" style="margin-top:26px"><button class="btn soft" type="button" data-signup="">Comece grátis</button></div>
+    </div>
+    <ul>
+      <li><b>Só comissão de sucesso</b><span>Sem avença fixa, sem pagamento inicial, sem mínimo.</span></li>
+      <li><b>Condições por escrito antes</b><span>Vê as condições antes de começarmos a trabalhar.</span></li>
+      <li><b>Se não se angariar capital, não se cobra</b><span>O nosso incentivo é o mesmo que o seu.</span></li>
+    </ul>
+  </div>
+</div>
+
+<div class="wrap" id="how" style="padding-block:20px 84px">
+  <div class="center">
+    <span class="eyebrow mono">Como funciona</span>
+    <h2 class="h2" id="st-h">Da primeira mensagem à term sheet</h2>
+  </div>
+  <div class="steps3" id="steps"></div>
+</div>
+
+<div class="alt">
+  <div class="wrap" style="padding-block:84px">
+    <div class="center">
+      <span class="eyebrow mono">Historial</span>
+      <h2 class="h2">Projetos que ajudámos a financiar</h2>
+    </div>
+    <div class="cases">
+      <article class="card case"><span class="tag">Capital · Fechado fev. 2025</span><div class="city">Porto</div><p class="muted">Promoção de duplex</p><dl><dt>Angariado</dt><dd>600 mil €</dd><dt>Estrutura</dt><dd>25 %+ de capital</dd></dl></article>
+      <article class="card case"><span class="tag">Dívida sénior · Fechado out. 2025</span><div class="city">Tenerife</div><p class="muted">Moradias de luxo</p><dl><dt>Angariado</dt><dd>1,8 M€</dd><dt>Estrutura</dt><dd>12 % de dívida sénior</dd></dl></article>
+      <article class="card case"><span class="tag">Capital · Fechado nov. 2025</span><div class="city">Marbella</div><p class="muted">Multifamiliar</p><dl><dt>Angariado</dt><dd>2,5 M€</dd><dt>Estrutura</dt><dd>22 %+ de capital</dd></dl></article>
+    </div>
+  </div>
+</div>
+
+<div class="wrap" id="team" style="padding-block:84px 0">
+  <div class="center"><span class="eyebrow mono">Equipa</span><h2 class="h2">As pessoas por trás do seu agente</h2></div>
+  <div class="team">
+      <div class="person"><div class="pav">D</div><div><b>Dani Valiaev</b><span>Sócio</span></div></div>
+      <div class="person"><div class="pav">D</div><div><b>Dona Karamanaga</b><span>Responsável de Relações com Investidores</span></div></div>
+      <div class="person"><div class="pav">G</div><div><b>Gonzalo Giovannelli</b><span>Responsável de Relações com Promotores</span></div></div>
+      <div class="person"><div class="pav">P</div><div><b>Pedro Pacios</b><span>Relações com Promotores</span></div></div>
+      <div class="person"><div class="pav">J</div><div><b>João Loureiro</b><span>Relações com Promotores</span></div></div>
+  </div>
+</div>
+
+<div class="wrap" id="faq" style="padding-block:84px 40px">
+  <div class="center"><span class="eyebrow mono">Perguntas frequentes</span><h2 class="h2">O que costumam perguntar primeiro</h2></div>
+  <div class="faq">
+    <details class="q" open><summary>Quanto pago?</summary><p>Os promotores pagam uma comissão de sucesso apenas quando se angaria capital. Não há avença fixa nem pagamento inicial. As condições são postas por escrito e acordadas antes de começarmos a trabalhar.</p></details>
+    <details class="q"><summary>O que faz exatamente o agente de IA?</summary><p>Constrói o seu perfil a partir do que lhe conta, encontra as lacunas sobre as quais os investidores vão perguntar, faz a correspondência com financiadores e investidores cujos critérios se ajustam, redige os documentos e as mensagens e trata do acompanhamento. Trabalha para si 24 horas por dia.</p></details>
+    <details class="q"><summary>O que fica nas mãos de pessoas?</summary><p>Toda a decisão que implica risco. Aprova o que o projeto diz e quem o vê, e confirma cada envio. A nossa equipa revê os materiais, negoceia as condições e coordena o trabalho jurídico. Nada é enviado em seu nome sem a sua aprovação.</p></details>
+    <details class="q"><summary>De onde vêm os investidores?</summary><p>Da nossa rede de financiadores, fundos, family offices e investidores particulares ativos em Espanha e Portugal. O agente mantém os seus critérios atualizados. Os investidores são qualificados antes de verem os detalhes de um projeto e aceitam cada apresentação.</p></details>
+    <details class="q"><summary>Sou investidor. O que obtenho?</summary><p>Um agente que lê todos os projetos que recebemos, os compara com o seu mandato e lhe traz apenas os que se ajustam, com os números já estruturados. Decide o que rever e com quem falar.</p></details>
+    <details class="q"><summary>Que projetos se ajustam?</summary><p>Obra nova, mudança de uso e reposicionamento em Espanha e Portugal, desde cerca de 500 mil € até vários milhões de euros de capital. As licenças e os fundos próprios do promotor melhoram as opções em cada fase.</p></details>
+    <details class="q"><summary>São consultores financeiros?</summary><p>Não. A Cobuildy S.L. atua como intermediário de apresentação. Não prestamos aconselhamento de investimento nem custodiamos fundos de clientes. Os investidores tomam as suas próprias decisões com os seus próprios consultores.</p></details>
+  </div>
+</div>
+
+<div class="wrap final">
+  <h2 class="h2" id="f-h">Ponha hoje um agente a trabalhar no seu projeto</h2>
+  <div class="cta-row"><button class="btn" type="button" data-signup="" id="f-cta">Comece grátis</button><a class="btn ghost" href="#top">Experimente o agente outra vez</a></div>
+</div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <div><a class="logo" href="#top" aria-label="Cobuildy" style="font-size:23px">Cobuildy</a><p style="margin-top:10px;max-width:32ch">Um agente de IA para o capital imobiliário em Espanha e Portugal. Só se cobra com sucesso.</p></div>
+      <div><h4>Promotores</h4><a href="#top">Experimente o agente</a><a href="#fee">Comissão de sucesso</a><a href="#how">Como funciona</a></div>
+      <div><h4>Investidores</h4><a href="#top">Defina o seu mandato</a><a href="#agent">O seu agente</a><a href="#faq">Perguntas frequentes</a></div>
+      <div><h4>Empresa</h4><span>info@cobuildy.com</span><span style="display:block">+34 931 702 287</span><span style="display:block;margin-top:8px">Carrer de Calàbria 149, Entresòl 1a, 08015 Barcelona</span></div>
+    </div>
+    <div class="cert"><b>ENISA</b><p>A Cobuildy, S.L. é uma empresa emergente (startup) certificada pela <a href="https://www.enisa.es" target="_blank" rel="noopener">ENISA</a>, Empresa Nacional de Innovación de Espanha, nos termos da Lei 28/2022 de fomento do ecossistema das empresas emergentes.</p></div>
+    <p class="legal">A Cobuildy S.L. é um intermediário de apresentação entre promotores imobiliários e investidores. Não é consultora financeira, não presta aconselhamento de investimento e não custodia fundos de clientes. O acesso à informação dos projetos está limitado a investidores qualificados. Os perfis de investidores e de projetos mostrados na demonstração são ilustrativos. Projetos anteriores não garantem resultados futuros. © 2026 Cobuildy S.L. <a href="/pt/privacy">Privacidade e cookies</a></p>
+  </div>
+</footer>
+
+<div class="ov" id="ov" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dl-h">
+    <button class="x" type="button" id="dl-x" aria-label="Fechar">×</button>
+    <div id="dl-form">
+      <div class="seg" role="group" aria-label="Tipo de conta" style="margin-bottom:14px"><button id="r-dev" aria-pressed="true" type="button">Promotor</button><button id="r-inv" aria-pressed="false" type="button">Investidor</button></div>
+      <h2 id="dl-h">Comece grátis</h2>
+      <p class="muted" style="margin:8px 0 14px" id="dl-p"></p>
+      <div class="carry" id="dl-carry" hidden></div>
+      <form id="su" novalidate style="display:grid;gap:12px;margin-top:14px">
+        <div class="field"><label for="su-name">Nome</label><input id="su-name" type="text" autocomplete="name"></div>
+        <div class="field"><label for="su-mail">Email profissional</label><input id="su-mail" type="email" autocomplete="email"></div>
+        <p class="small" id="su-err" role="alert" style="color:var(--warn)" hidden>Indique o seu nome e um email válido.</p>
+        <button class="btn block" type="submit">Começar</button>
+        <p class="small" id="su-note">Aceda com o Google ou com uma ligação por email. As suas respostas desta página acompanham-no.</p>
+      </form>
+    </div>
+    <div id="dl-done" hidden>
+      <h2>Pedido recebido, <span id="dn-name"></span>.</h2>
+      <p class="muted" style="margin:8px 0 14px">O que acontece agora:</p>
+      <ul class="steps-next" id="dn-steps"></ul>
+      <div class="carry" id="dn-carry" style="margin-top:14px" hidden></div>
+      <div style="margin-top:18px" id="dn-cta"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+try{localStorage.setItem('cb.lang','pt')}catch(e){}
+const SB_URL='https://upmzrfgagplmguxwladk.supabase.co',SB_KEY='sb_publishable_HTNKW5GzoHf-3QqJFO1rUA_R6jb5rQm';
+const $=id=>document.getElementById(id);
+const eur=n=>n>=1e6?(Math.round(n/1e5)/10).toString().replace(/\.0$/,'').replace('.',',')+' M€':Math.round(n/1e3)+' mil €';
+const GEO={CS:'Costa del Sol',BCN:'Barcelona',MAD:'Madrid',VLC:'Valência',ISL:'Baleares / Canárias',LIS:'Lisboa',OPO:'Porto',ALG:'Algarve'};
+const AS={RES:'Residencial',BTR:'Build-to-rent',HOS:'Hoteleiro'};
+const INS={senior:'Crédito sénior',mezz:'Mezzanine',equity:'Capital'};
+const PL={project:'projetos','more project':'projetos adicionais','live project':'projetos ativos',investor:'investidores'},SG={project:'projeto','more project':'projeto adicional','live project':'projeto ativo',investor:'investidor'};
+const plural=(n,w)=>n+' '+(n===1?SG[w]:PL[w]);
+
+/* ---------- deterministic illustrative data ---------- */
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const R=rng(20261109),pick=a=>a[Math.floor(R()*a.length)],rr=(a,b)=>a+R()*(b-a);
+const pool=['CS','CS','CS','CS','BCN','BCN','MAD','MAD','VLC','ISL','LIS','LIS','OPO','OPO','ALG'];
+const TY=[
+ {t:'Private credit fund',n:14,ins:[['senior'],['senior','mezz'],['mezz'],['senior']],g:[4,7],as:[['RES'],['RES','BTR'],['RES','BTR','HOS']],tk:[[1.5e6,10e6],[2e6,20e6]],lic:['granted'],ltc:[.6,.7]},
+ {t:'Regional bank',n:8,ins:[['senior']],g:[1,3],as:[['RES']],tk:[[.5e6,6e6]],lic:['granted'],ltc:[.5,.6]},
+ {t:'Family office',n:14,ins:[['senior','mezz'],['mezz','equity'],['equity'],['senior']],g:[2,4],as:[['RES'],['RES','HOS'],['RES','BTR','HOS']],tk:[[.5e6,4e6]],lic:['submitted','none','granted'],ltc:[.6,.75]},
+ {t:'Private investor club',n:8,ins:[['equity']],g:[1,3],as:[['RES'],['RES','HOS']],tk:[[.3e6,2.5e6]],lic:['none','submitted'],ltc:[.6,.7]},
+ {t:'Crowdfunding platform',n:6,ins:[['equity','mezz']],g:[2,4],as:[['RES','BTR']],tk:[[.3e6,2.5e6]],lic:['granted','submitted'],ltc:[.6,.7]},
+ {t:'Mezzanine and JV capital',n:6,ins:[['mezz'],['mezz','equity']],g:[2,5],as:[['RES','BTR','HOS']],tk:[[1e6,7e6]],lic:['submitted','none'],ltc:[.75,.85]},
+ {t:'Preferred equity fund',n:4,ins:[['equity']],g:[3,6],as:[['RES','BTR','HOS']],tk:[[3e6,15e6]],lic:['submitted','none'],ltc:[.7,.8]}];
+const DB=[];
+TY.forEach(t=>{for(let i=0;i<t.n;i++){const ng=Math.round(rr(t.g[0],t.g[1])),geo=[];while(geo.length<ng){const g=pick(pool);if(!geo.includes(g))geo.push(g)}
+  const tk=pick(t.tk),a=Math.round(tk[0]*rr(.9,1.4)/5e4)*5e4,b=Math.round(tk[1]*rr(.7,1.1)/5e4)*5e4;
+  DB.push({id:'I'+String(DB.length+1).padStart(2,'0'),t:t.t,ins:pick(t.ins),geo,as:pick(t.as),min:a,max:Math.max(b,a*2),lic:pick(t.lic),ltc:+(rr(t.ltc[0],t.ltc[1])).toFixed(2)})}});
+/* projects an investor could see: second pool, drawn after the investor pool so both stay stable */
+const PRJ=[];
+for(let i=0;i<40;i++){
+  const ins=pick(['senior','senior','senior','mezz','equity','equity']),geo=pick(pool),as=pick(['RES','RES','RES','BTR','HOS']);
+  const ask=Math.round(rr(.4e6,8e6)/5e4)*5e4,ltc=ins==='equity'?+rr(.3,.5).toFixed(2):+rr(.45,.75).toFixed(2),lic=pick([2,2,2,1,1,0]);
+  PRJ.push({id:'L-'+String(i+1).padStart(2,'0'),ins,geo,as,ask,ltc,lic,margin:+rr(.14,.32).toFixed(2),track:Math.round(rr(1,12)),units:Math.round(rr(6,40))});
+}
+const LR={none:0,submitted:1,granted:2,build:2};
+const LICN=['Sem licença ainda','Licença pedida','Licença concedida'];
+
+/* ---------- agent chat demo (all matching runs in the page, nothing is sent) ---------- */
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const STL={none:'Terreno, sem licença ainda',submitted:'Licença pedida',granted:'Licença concedida',build:'Em construção'};
+const INSL={senior:'Crédito sénior',mezz:'Mezzanine',equity:'Sócio de capital',any:'Tipo de capital em aberto'};
+const ASL={RES:'Residencial para venda',VIL:'Moradias de luxo',BTR:'Build-to-rent',HOS:'Hoteleiro',any:'Qualquer ativo'};
+const LICL={2:'Só com licença concedida',1:'Licença pedida ou superior',0:'Qualquer fase'};
+const TKL={'0.3,1':'0,3–1 M€','1,3':'1–3 M€','3,6':'3–6 M€','6,20':'6 M€ ou mais'};
+const code=v=>v==='VIL'?'RES':v;
+const GEORX=[[/costa del sol|marbella|estepona|m[aá]laga|mijas|benahav|fuengirola|sotogrande/i,'CS'],[/barcelona|sitges|girona|catalu/i,'BCN'],[/madrid/i,'MAD'],[/val[eê]ncia|valencia|alicante|denia/i,'VLC'],[/mallorca|maiorca|ibiza|palma|balear|tenerife|can[aá]ri/i,'ISL'],[/lisbon|lisboa|cascais|sintra/i,'LIS'],[/porto|oporto/i,'OPO'],[/algarve|faro|lagos|albufeira|vilamoura/i,'ALG']];
+const geosIn=t=>GEORX.filter(([r])=>r.test(t)).map(x=>x[1]);
+
+/* ---------- every town of Spain and Portugal with 1,000+ inhabitants (the same list as /meta), loaded when the place question appears ---------- */
+const PCODE={C:'CS',B:'BCN',M:'MAD',V:'VLC',I:'ISL',K:'ISL',L:'LIS',O:'OPO',A:'ALG',E:'XES',P:'XPT'};
+const PISL={I:'Ilhas Baleares',K:'Ilhas Canárias'};
+const PALIAS={lisboa:'lisbon',seville:'sevilla',gerona:'girona',saragossa:'zaragoza',majorca:'palma',oporto:'porto','la coruna':'a coruna',corunna:'a coruna'};
+const pnorm=t=>String(t).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();
+let PLX=null,PLP=null,SUG=[];
+function loadPlaces(){return PLP||(PLP=fetch('/places.json').then(r=>r.ok?r.json():null).then(d=>{
+  if(!d)return null;const names=d.n.split('|'),keys=names.map(pnorm);
+  const mk=i=>{const c=d.c[i],g=PCODE[c],rg=PISL[c]||(g==='XES'?'Espanha':g==='XPT'?'Portugal':GEO[g]);
+    return {name:names[i],geo:g,label:pnorm(names[i])===pnorm(rg)||(g==='LIS'&&pnorm(names[i])==='lisbon')?names[i]:names[i]+', '+rg}};
+  const find=t=>{const k=pnorm(t),i=keys.indexOf(PALIAS[k]||k);return i<0?null:mk(i)};
+  const suggest=(t,max=6)=>{const k=PALIAS[pnorm(t)]||pnorm(t);if(k.length<2)return [];const out=[];
+    for(let i=0;i<keys.length&&out.length<max;i++)if(keys[i].startsWith(k))out.push(mk(i));
+    for(let i=0;i<keys.length&&out.length<max;i++)if(!keys[i].startsWith(k)&&keys[i].split(' ').some(w=>w.length>2&&w.startsWith(k)))out.push(mk(i));
+    return out};
+  return PLX={find,suggest}}).catch(()=>null))}
+function money(t){const m=String(t).replace(/€|(de\s+)?eur(os)?/ig,'').match(/(\d+(?:[.,]\d+)?)\s*(milh[oõ]es|milh[aã]o|millones|mill[oó]n|mm|m|million|k|mil)?\b/i);if(!m)return null;let v=+m[1].replace(',','.');const u=(m[2]||'').toLowerCase();if(u==='k'||u==='mil')v*=1e3;else if(u)v*=1e6;else if(v<100)v*=1e6;return Math.round(v)}
+
+function xDev(t){
+  const s=ST.dev,q=Q.dev[s.qi],o={};if(!q)return o;
+  if(q.k==='strategy'){if(/land|plot|terreno|solar|suelo|parcela|lote/i.test(t))o.strategy='land';else if(/progress|under construction|building|on site|en curso|en obra|obra|construcci[oó]n|constru[cç][aã]o|em curso/i.test(t))o.strategy='wip';else if(/refurb|renovat|reform|rehabilit|remodela|reabilita/i.test(t))o.strategy='refurb'}
+  else if(q.k==='geo'){const p=PLX&&PLX.find(t),g=geosIn(t);if(p){o.geo=p.geo;o.city=p.label}else if(g.length){o.geo=g[0];o.city=t.trim().slice(0,80)}else if(/spain|espa/i.test(t)){o.geo='XES';o.city=t.trim().slice(0,80)}else if(/portugal/i.test(t)){o.geo='XPT';o.city=t.trim().slice(0,80)}}
+  else if(q.k==='fstage'){const hit=(STAGES[s.a.strategy]||[]).find(([v])=>SRX[v].test(t));if(hit)o.fstage=hit[0]}
+  else if(q.k==='permit'){const hit=PRX.find(([,r])=>r.test(t));if(hit)o.permit=hit[0]}
+  else if(q.money){const m=moneyF(t,q.k==='equity');if(m!==null)o[q.k]=m}
+  return o}
+function xInv(t){const o={};const g=geosIn(t);if(g.length)o.geo=g;
+  if(/mezz|mezanin/i.test(t))o.ins='mezz';else if(/senior|s[eé]nior|\bloans?\b|\bdebt|pr[eé]stamo|deuda|cr[eé]dito|empr[eé]stimo|d[ií]vida/i.test(t))o.ins='senior';else if(/equity|\bjv\b|capital|fondos propios|fundos pr[oó]prios/i.test(t))o.ins='equity';else if(/\bany\b|all instruments|cualquier|todos|qualquer|todos os/i.test(t))o.ins='any';
+  let m=t.match(/(\d+(?:[.,]\d+)?)\s*(?:-|–|to|a)\s*(\d+(?:[.,]\d+)?)\s*(milh[oõ]es|millones|m|mm|million|k|mil)\b/i),v=null;
+  if(m){v=(+m[1].replace(',','.')+ +m[2].replace(',','.'))/2*(['k','mil'].includes((m[3]||'').toLowerCase())?1e3:1e6)}
+  else if(m=t.match(/(\d+(?:[.,]\d+)?)\s*(milh[oõ]es|millones|m|mm|million|k|mil)\b/i)){v=+m[1].replace(',','.')*(['k','mil'].includes(m[2].toLowerCase())?1e3:1e6)}
+  if(v!=null)o.tk=v<1e6?'0.3,1':v<3e6?'1,3':v<6e6?'3,6':'6,20';
+  if(/villa|moradia|vivenda|residential|residencial|apartment|apartamento|housing|vivienda|habita[cç]/i.test(t))o.as='RES';else if(/build.to.rent|btr|rental|alquiler|arrendamento/i.test(t))o.as='BTR';else if(/hotel|hospitality|hostele|hotelaria|hoteleiro/i.test(t))o.as='HOS';else if(/any asset|all assets|cualquier activo|todos los activos|qualquer ativo|todos os ativos/i.test(t))o.as='any';
+  if(/only permit|permit(ted)? only|permit granted|granted only|solo (con )?licencia|licencia concedida|concedid|s[oó] com licen[cç]a|licen[cç]a concedida/i.test(t))o.lic=2;else if(/submitted|solicitad|presentad|pedid|submetid/i.test(t))o.lic=1;else if(/any stage|early stage|land|cualquier fase|fase inicial|terreno|suelo|qualquer fase|fase inicial/i.test(t))o.lic=0;
+  return o}
+
+/* ---------- real data: the investor database answers through two public counting functions ---------- */
+const SB_H={apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'};
+const rpc=(fn,body)=>fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:SB_H,body:JSON.stringify(body||{})}).then(r=>r.ok?r.text().then(t=>{try{return t?JSON.parse(t):null}catch(e){return null}}):null).catch(()=>null);
+const DEV={total:null,match:null};   /* null until the database has answered */
+async function refreshCount(){
+  const a=ST.dev.a,r=await rpc('funnel_count',{p_geo:a.geo||null,p_ask:a.ask||null});
+  if(r&&typeof r.total==='number'){DEV.total=r.total;DEV.match=r.match}
+}
+const STRAT=[{l:'Promoção sobre terreno',v:'land'},{l:'Obra em curso',v:'wip'},{l:'Reabilitação / Remodelação',v:'refurb'}];
+const STAGES={land:[['identified','Terreno identificado',5],['reserved','Terreno reservado',12],['purchased','Terreno comprado',19],['licensed','Licença de construção concedida',25]],wip:[['started','Obra iniciada',18],['partial','Obra parcialmente executada',22],['near','Obra quase concluída',25]],refurb:[['identified','Imóvel identificado',5],['acquired','Imóvel adquirido',14],['started','Remodelação iniciada',20],['done','Remodelação concluída',25]]};
+const PERM=[{v:'granted',l:'Sim, todas as licenças concedidas',lic:'granted',st:'granted',pts:25},{v:'submitted',l:'Pedido submetido',lic:'submitted',st:'submitted',pts:17},{v:'process',l:'Em análise',lic:'none',st:'prep',pts:10},{v:'none',l:'Ainda não pedidas',lic:'none',st:'none',pts:3},{v:'notreq',l:'Não são necessárias',lic:'granted',st:'notreq',pts:25}];
+const DGEO=[['CS','Costa del Sol'],['BCN','Barcelona'],['MAD','Madrid'],['VLC','Valência'],['ISL','Ilhas Baleares'],['ISL','Ilhas Canárias'],['LIS','Lisboa'],['OPO','Porto'],['ALG','Algarve']].map(([v,l])=>({l,v}));
+const SRX={identified:/identific|localiz|encontr|busc|identif/i,reserved:/reserv|opci[oó]n|arras|se[ñn]al|op[cç][aã]o|sinal|promessa/i,purchased:/compr|adquir|soy due|propiedad|propriet|sou dono/i,licensed:/licenci|licen[cs]e|permiso|licen[cç]a/i,started:/inici|empez|comenz|arranc|start|come[cç]/i,partial:/parcial|mitad|en curso|avanzad|metade|em curso|avan[cç]ad/i,near:/casi|final|cerca|quase|perto/i,acquired:/adquir|compr/i,done:/complet|finaliz|termin|acab|hecho|conclu|acabad|feito/i};
+const PRX=[['notreq',/no (es )?necesari|no requier|no hace falta|n\/a|n[aã]o ([eé] )?necess[aá]ri|n[aã]o requer/i],['none',/a[uú]n no|todav[ií]a no|no (he|hay|tengo)|ninguno|sin licencia|no\b|ainda n[aã]o|n[aã]o\b|sem licen[cç]a|nenhum/i],['submitted',/solicit|present|tramit|submet|pedid|pedido/i],['process',/proceso|prepar|en curso|an[aá]lise|em curso/i],['granted',/concedid|otorgad|s[ií]\b|todos|sim\b|todas/i]];
+function moneyF(t,zero){const x0=String(t).toLowerCase().replace(/[€\s]/g,'').replace(/(de)?eur(os?)?/,'');if(zero&&/^(0|none|no|nil|nenhum|n[aã]o)$/.test(x0))return 0;
+  const m=x0.match(/^(\d+(?:[.,]\d+)?|\d{1,3}(?:[.,]\d{3})+)(k|m|mm|mln|million|millones|millon|mil|milh[oõ]es|milh[aã]o)?$/);if(!m)return null;
+  let n=m[1];const u=m[2];if(u)n=n.replace(',','.');else if(/^\d{1,3}([.,]\d{3})+$/.test(n))n=n.replace(/[.,]/g,'');else n=n.replace(',','.');
+  let x=parseFloat(n);if(u==='k'||u==='mil')x*=1e3;else if(u)x*=1e6;else if(x<100)x*=1e6;else if(x<1000)x*=1e3;
+  if(!isFinite(x)||x>5e9||x<1000)return null;return Math.round(x)}
+const GEOCH=Object.keys(GEO).map(k=>({l:GEO[k],v:k}));
+const Q={
+ dev:[
+  {k:'strategy',tag:'Tipo',q:'Que tipo de projeto está a desenvolver?',chips:STRAT,hint:'Promoção sobre terreno, obra em curso ou reabilitação.'},
+  {k:'geo',tag:'Mercado',q:'Onde fica o seu projeto?',chips:DGEO,hint:'Escolha uma zona ou escreva a cidade ou localidade, por exemplo Marbella ou Lisboa.'},
+  {k:'fstage',tag:'Fase',q:'Em que fase está o projeto neste momento?',chips:'stage',hint:'Escolha a fase mais próxima da situação atual do projeto.'},
+  {k:'gdv',tag:'GDV',q:'Qual é o valor bruto de desenvolvimento (GDV) estimado?',chips:[{l:'3 M€',v:3e6},{l:'6 M€',v:6e6},{l:'10 M€',v:1e7}],money:1,hint:'Indique um montante, por exemplo 6 milhões, 750 mil ou 4.500.000.'},
+  {k:'ask',tag:'Captação',q:'De quanto capital precisa?',chips:'ask',money:1,hint:'Indique um montante, por exemplo 2,5 milhões ou 800 mil.'},
+  {k:'equity',tag:'Próprio',q:'Quanto capital próprio investe, incluindo o terreno?',chips:[{l:'Sem capital próprio',v:0},{l:'0,5 M€',v:5e5},{l:'1 M€',v:1e6},{l:'2 M€',v:2e6}],money:1,hint:'Indique um montante, por exemplo 1 milhão, ou 0 se não investir nada.'},
+  {k:'permit',tag:'Licenças',q:'Já tem as licenças necessárias?',chips:PERM.map(x=>({l:x.l,v:x.v})),hint:'Concedidas, submetidas, em análise, ainda não pedidas ou não necessárias.'}],
+ inv:[
+  {k:'geo',tag:'Zonas',q:'Em que zonas investe? Escolha todas as que se aplicam ou escreva-as.',chips:GEOCH,multi:1,hint:'Indique uma ou mais zonas, por exemplo Costa del Sol e Lisboa.'},
+  {k:'ins',tag:'Instrumento',q:'Que instrumentos financia?',chips:[{l:'Crédito sénior',v:'senior'},{l:'Mezzanine',v:'mezz'},{l:'Capital',v:'equity'},{l:'Qualquer',v:'any'}],hint:'Crédito sénior, mezzanine, capital ou qualquer.'},
+  {k:'tk',tag:'Ticket',q:'Que dimensão de ticket se ajusta?',chips:Object.keys(TKL).map(k=>({l:TKL[k],v:k})),hint:'Indique uma dimensão, por exemplo 1–3 milhões.'},
+  {k:'as',tag:'Ativo',q:'Que tipos de ativo?',chips:[{l:'Qualquer',v:'any'},{l:'Residencial',v:'RES'},{l:'Build-to-rent',v:'BTR'},{l:'Hoteleiro',v:'HOS'}],hint:'Residencial, build-to-rent, hoteleiro ou qualquer.'},
+  {k:'lic',tag:'Fase',q:'Qual é a fase mais precoce que aceita?',chips:[{l:'Só com licença concedida',v:2},{l:'Licença pedida ou superior',v:1},{l:'Qualquer fase',v:0}],hint:'Só licença concedida, pedida ou superior, ou qualquer fase.'}]
+};
+const ST={};
+['dev','inv'].forEach(m=>ST[m]={msgs:[],a:{},qi:0,done:false,gated:false,typing:false,tmp:[]});
+const GATE={dev:99,inv:3}; /* answers after which the agent asks the visitor to create an account */
+
+/* matching with unknown = never excluded */
+function invPart(a){
+  const full=['geo','ins','tk','as','lic'].every(k=>a[k]!==undefined);
+  const band=a.tk?a.tk.split(',').map(x=>+x*1e6):null;
+  const base=PRJ.filter(p=>(!a.geo||a.geo.includes(p.geo))&&(!a.ins||a.ins==='any'||p.ins===a.ins)&&(!band||(p.ask>=band[0]&&p.ask<=band[1]))&&(!a.as||a.as==='any'||p.as===a.as));
+  const m=base.filter(p=>a.lic===undefined||p.lic>=a.lic).sort((x,y)=>score(y)-score(x));
+  return {full,m,n:m.length,N:PRJ.length,near:a.lic===undefined?0:base.filter(p=>p.lic<a.lic).length}
+}
+function score(p){return Math.min(99,68+(p.lic===2?10:p.lic===1?4:0)+(p.margin>=.2?8:3)+(p.ltc<=.6?8:3)+(p.track>=5?5:1))}
+
+function stat(){
+  const s=ST[aud];
+  if(aud==='dev'){const N=DEV.total,asked=Object.keys(s.a).length>0,n=DEV.match;if(N==null)return {n:'…',N:0,full:false,sub:'investidores na nossa rede',a:100,b:0};
+    return {n:asked&&n!=null?n:N,N,full:false,sub:asked&&n!=null?`de ${N} investidores ajustam-se ao seu projeto`:'investidores na nossa rede',a:asked&&n!=null?n/N*100:100,b:0}}
+  const r=invPart(s.a);return {n:r.n,N:r.N,full:r.full,sub:r.full?'projetos ativos ajustam-se hoje ao seu mandato':`de ${r.N} projetos ativos continuam a ajustar-se`,a:r.full?r.n/r.N*100:0,b:r.full?0:r.n/r.N*100}
+}
+function curChips(){
+  const s=ST[aud],q=Q[aud][s.qi];if(s.done||!q)return [];
+  if(aud==='dev'&&q.k==='geo'){
+    if(s.pc)return [{l:'Espanha',v:'XES',city:s.pc+', Espanha'},{l:'Portugal',v:'XPT',city:s.pc+', Portugal'}];
+    if(SUG.length)return SUG.map(p=>({l:p.label,v:p.geo,city:p.label}))}
+  let c=q.chips;
+  if(c==='ask'){const g=s.a.gdv||6e6;c=[.25,.4,.55].map(p=>{const v=Math.max(5e4,Math.round(g*p/5e4)*5e4);return {l:eur(v),v}})}
+  else if(c==='stage')c=(STAGES[s.a.strategy]||[]).map(([v,l])=>({l,v}));
+  return c;
+}
+function renderChat(){
+  const s=ST[aud],Qs=Q[aud],q=Qs[s.qi],st=stat();
+  $('c-prog').innerHTML=Qs.map((x,i)=>`<span class="${s.a[x.k]!==undefined?'done':(i===s.qi&&!s.done?'now':'')}"><i></i><em>${x.tag}</em></span>`).join('');
+  $('m-n').textContent=st.n;$('m-l').textContent=st.sub;$('s-a').style.width=st.a+'%';$('s-b').style.width=Math.max(0,st.b)+'%';
+  const dots='<div class="m a"><span class="who"><i></i>Agente Cobuildy</span><div class="b typing"><i></i><i></i><i></i></div></div>';
+  $('c-msgs').innerHTML=s.msgs.map(m=>m.r==='u'?`<div class="m u"><div class="b${m.hold?' hold':''}">${esc(m.t)}</div></div>`:`<div class="m a"><span class="who"><i></i>Agente Cobuildy</span><div class="b ${m.html?'rich':''}">${m.html?m.t:esc(m.t)}</div></div>`).join('')+(s.typing?dots:'');
+  const box=$('c-msgs');box.scrollTop=box.scrollHeight;
+  paintChips();
+}
+function paintChips(){
+  const s=ST[aud],Qs=Q[aud],q=Qs[s.qi];
+  let h='';
+  if(s.gated&&!s.done){h=`<span class="mono muted lbl">Crie a sua conta gratuita para continuar</span><div class="set"><button class="go" type="button" data-signup="${aud}" data-auto="google">Continuar com o Google →</button><button type="button" data-signup="${aud}">Usar email</button><button type="button" data-act="reset">Alterar as minhas respostas</button></div>`}
+  else if(s.done){h=`<span class="mono muted lbl">Passo seguinte</span><div class="set">${aud==='dev'?'<button class="go" type="button" data-signup="dev" data-auto="google">Continuar com o Google →</button><button type="button" data-signup="dev">Usar email</button>':'<button class="go" type="button" data-signup="inv">Receber avisos de novas correspondências →</button>'}<button type="button" data-act="reset">Alterar as minhas respostas</button></div>`}
+  else if(aud==='dev'&&s.contact){h=`<span class="step"><b>Último passo</b>${s.contact==='name'?'Escreva abaixo o seu nome':'Escreva abaixo o seu telefone'}</span>`}
+  else if(q){const c=curChips();
+    h=`<span class="step"><b>${s.qi+1} / ${Qs.length}</b>${q.multi?'Toque numa ou mais e carregue em Continuar':'Toque na sua resposta'}${s.qi===0?'<span class="arr" aria-hidden="true">↓</span>':''}</span><div class="set">`+c.map((x,i)=>{const on=q.multi&&s.tmp.includes(x.v);return `<button type="button" data-i="${i}" ${q.multi?`aria-pressed="${on}"`:''}>${esc(x.l)}</button>`}).join('')+
+    (q.multi?`<button class="go" type="button" data-act="cont" ${s.tmp.length?'':'disabled'}>Continuar →</button>`:'')+
+    '</div>'}
+  $('c-chips').innerHTML=h;$('c-chips').hidden=!h;
+  $('c-in').placeholder=aud==='dev'&&s.contact==='name'?'O seu nome':aud==='dev'&&s.contact==='phone'?'Telefone, p. ex. +351 912 345 678':aud==='dev'&&q&&q.k==='geo'&&!s.done&&!s.gated?'Ou escreva a cidade ou localidade':'Ou escreva a sua resposta';
+  $('c-back').hidden=!(((s.hist&&s.hist.length)||s.pc)&&!s.done&&!s.gated&&!(aud==='dev'&&s.contact));
+  if(aud==='dev'&&q&&q.k==='geo')loadPlaces();
+}
+async function say(s,t,html,ms){s.typing=true;renderChat();await sleep(ms??520);s.typing=false;s.msgs.push({r:'a',t,html:!!html});renderChat()}
+function nextQ(s){const Qs=Q[aud];const i=Qs.findIndex(q=>s.a[q.k]===undefined);s.qi=i<0?Qs.length:i;return i}
+function labelOf(k,v){
+  if(k==='geo')return Array.isArray(v)?v.map(g=>GEO[g]).join(', '):(aud==='dev'&&ST.dev.a.city)||(v==='XES'?'outra zona de Espanha':v==='XPT'?'outra zona de Portugal':GEO[v]);
+  if(k==='as')return ASL[v];if(k==='stage')return STL[v];if(k==='ins')return INSL[v];
+  if(k==='strategy')return (STRAT.find(x=>x.v===v)||{}).l;if(k==='fstage')return ((STAGES[ST.dev.a.strategy]||[]).find(x=>x[0]===v)||[])[1];if(k==='permit')return (PERM.find(x=>x.v===v)||{}).l;
+  if(k==='gdv'||k==='equity')return v===0?'sin capital propio':eur(v);
+  if(k==='cost'||k==='ask')return eur(v);if(k==='tk')return TKL[v];if(k==='lic')return LICL[v];return v}
+/* ---------- the visitor's session: answers, name and phone are saved the same way as in the ad funnel ---------- */
+let CONTACT=null;
+function sid(){try{const o=localStorage.getItem('cb.funnel.sid');if(o&&/^[0-9a-f-]{36}$/.test(o))return o;const n=crypto.randomUUID();localStorage.setItem('cb.funnel.sid',n);return n}catch(e){return window.__sid||(window.__sid=crypto.randomUUID())}}
+function trafficSrc(){const q=new URLSearchParams(location.search),o={entry:'site'};['utm_source','utm_medium','utm_campaign','utm_content','utm_term'].forEach(k=>{const v=q.get(k);if(v)o[k]=v.slice(0,120)});if(q.get('fbclid'))o.fbclid='1';
+  try{const h=document.referrer?new URL(document.referrer).hostname:'';if(h&&h!==location.hostname)o.referrer=h.slice(0,120)}catch(e){}return o}
+const devAnswers=()=>{const a=ST.dev.a;return {strategy:a.strategy,geo:a.geo,city:a.city,stage:a.fstage,gdv:a.gdv,ask:a.ask,equity:a.equity,permit:a.permit}};
+function saveStep(n){rpc('funnel_save',{p_id:sid(),p_step:n,p_answers:devAnswers(),p_source:{...trafficSrc(),lang:'pt'}})}
+/* 0-100: project progress, permits, own equity, profit on cost; 25 each */
+function readiness(a){
+  const cost=a.ask+a.equity,eq=cost>0?a.equity/cost:0,mg=cost>0?(a.gdv-cost)/cost:0;
+  const st=((STAGES[a.strategy]||[]).find(x=>x[0]===a.fstage)||[])[2]||0,pm=(PERM.find(x=>x.v===a.permit)||{}).pts||0;
+  return st+pm+Math.round(25*Math.min(1,Math.max(0,eq)/.3))+Math.round(25*Math.min(1,Math.max(0,mg)/.2));
+}
+const verdictOf=t=>t>=75?'O seu projeto mostra uma boa preparação para o financiamento.':t>=50?'O seu projeto mostra uma preparação intermédia para o financiamento. Convém resolver algumas lacunas antes de abordar os investidores.':'O seu projeto está numa fase inicial. Resolver as principais lacunas aumentará as suas hipóteses junto dos investidores.';
+const validName=t=>{const n=String(t).replace(/\s+/g,' ').trim();return n.length>=2&&n.length<=120?n:null};
+const validPhone=t=>{const p=String(t).trim();return /^\+?[0-9 ()./-]{7,24}$/.test(p)&&p.replace(/\D/g,'').length>=7?p:null};
+async function contactStep(s,text){
+  if(s.contact==='name'){
+    const n=validName(text);
+    if(!n){await say(s,'Escreva o seu nome, com pelo menos duas letras.');return}
+    s.who=n;s.contact='phone';
+    await say(s,`Obrigado, ${n.split(' ')[0]}. E o seu telefone, com o indicativo do país? Assim não perde as suas respostas enquanto cria a conta, e a nossa equipa pode ligar-lhe se algo falhar.`);return;
+  }
+  const ph=validPhone(text);
+  if(!ph){await say(s,'Escreva um telefone com o indicativo do país, por exemplo +351 912 345 678.');return}
+  const a=s.a,cost=a.ask+a.equity,lic=(PERM.find(x=>x.v===a.permit)||{}).lic||'none',sc=readiness(a);
+  const m=await rpc('funnel_match',{p_geo:a.geo,p_ask:a.ask,p_license:lic,p_ltc:Math.round(a.ask/cost*1000)/1000,p_margin:Math.round((a.gdv-cost)/cost*1000)/1000});
+  CONTACT={sid:sid(),name:s.who,phone:ph,score:sc};
+  await rpc('funnel_save',{p_id:CONTACT.sid,p_step:8,p_answers:devAnswers(),p_source:{...trafficSrc(),lang:'pt'},p_name:s.who,p_phone:ph,p_result:{score:sc,matches:m&&typeof m.total==='number'?m:null}});
+  saveCarry();
+  const fit=m&&typeof m.total==='number'?m.high+m.medium:null;
+  s.contact=null;s.done=true;
+  await say(s,`<span>Obrigado, ${esc(s.who.split(' ')[0])}. O seu projeto obtém <b>${sc}/100</b> em preparação para o financiamento. ${esc(verdictOf(sc))}</span>${fit!=null?`<ul class="sl"><li><b>${fit}</b> de ${m.total} investidores ajustam-se ao seu projeto.</li></ul>`:''}<span>Crie a sua conta gratuita para desbloquear as suas correspondências com investidores. Tudo o que me contou fica guardado.</span>`,true,650);
+}
+let busy=false;
+async function submit(text,direct,city){
+  if(busy)return;const s=ST[aud],q=Q[aud][s.qi];
+  if(aud==='dev'&&s.contact&&!s.done){busy=true;s.msgs.push({r:'u',t:s.contact==='phone'?text:text});renderChat();await contactStep(s,text);busy=false;renderChat();return}
+  if(s.done||!q)return;
+  if(s.gated){busy=true;s.msgs.push({r:'u',t:text});renderChat();await say(s,'Para continuar, crie a sua conta gratuita com o botão abaixo. Tudo o que me contou fica guardado no seu projeto.');busy=false;renderChat();return}
+  busy=true;const mlen=s.msgs.length;SUG=[];$('c-in').value='';s.msgs.push({r:'u',t:text});renderChat();
+  if(aud==='dev'&&q.k==='geo'&&direct===undefined&&!PLX)await loadPlaces();
+  let found={};
+  if(direct!==undefined){found[q.k]=direct;if(city&&q.k==='geo')found.city=city}
+  else{found=aud==='dev'?xDev(text):xInv(text);
+    if(q.money&&aud==='inv'&&found[q.k]===undefined){const m=money(text);if(m)found[q.k]=m}
+    if(q.k==='geo'&&aud==='dev'&&found.geo===undefined){}
+  }
+  const keys=Object.keys(found).filter(k=>Q[aud].some(x=>x.k===k));
+  if(!keys.length){
+    if(aud==='dev'&&q.k==='geo'&&direct===undefined&&/[a-zà-ÿ]{3}/i.test(text)){s.pc=text.trim().slice(0,60);s.pcLen=mlen;await say(s,`Não encontrei «${s.pc}» na minha lista. Fica em Espanha ou em Portugal?`);busy=false;renderChat();return}
+    await say(s,`Não percebi. ${q.hint}`);busy=false;renderChat();return}
+  const notes=[];
+  if(aud==='dev'&&found.city)s.a.city=found.city;
+  if(aud==='dev'&&q.k==='geo'&&direct==='ISL')s.a.city=text;
+  keys.forEach(k=>{s.a[k]=found[k];notes.push(`${Q[aud].find(x=>x.k===k).tag.toLowerCase()}: ${labelOf(k,found[k])}`)});
+  const pc0=s.pc;s.tmp=[];s.pc=null;(s.hist=s.hist||[]).push({keys:[...keys],mlen,pc:pc0,pcLen:s.pcLen});
+  if(aud==='dev'&&(keys.includes('geo')||keys.includes('ask')))await refreshCount();
+  if(aud==='dev')saveStep(Object.keys(s.a).filter(k=>k!=='city').length);
+  const st=stat(),more=nextQ(s)>=0;
+  const counts=aud==='dev'?((keys.includes('geo')||keys.includes('ask'))&&DEV.total!=null?` Para já, ${st.n} de ${st.N} investidores ajustam-se ao seu projeto.`:''):` ${st.n} de ${st.N} projetos ativos continuam a ajustar-se.`;
+  let msg=`Entendido (${notes.join('; ')}).`+counts;
+  const nAns=Q[aud].filter(x=>s.a[x.k]!==undefined).length;
+  if(more&&nAns>=GATE[aud]){await say(s,msg,false,350);await gate(s,nAns)}
+  else if(more){await say(s,msg+'\n\n'+Q[aud][s.qi].q)}
+  else{await say(s,msg,false,350);await finish(s)}
+  busy=false;renderChat();
+}
+async function gate(s,n){
+  s.gated=true;
+  const sum=Q[aud].filter(x=>s.a[x.k]!==undefined).map(x=>esc(labelOf(x.k,s.a[x.k]))).join(' · ');
+  const html=`<span>Bom começo. Já tenho ${n} respostas: ${sum}.</span><ul class="sl"><li>Para continuar, crie uma conta gratuita. Basta um clique com o Google.</li><li>Tudo o que me contou fica guardado ${aud==='dev'?'no seu projeto':'no seu mandato'}, por isso seguimos para a pergunta seguinte.</li></ul><button class="btn plan sm" type="button" data-signup="${aud}" data-auto="google">Continuar com o Google</button>`;
+  await say(s,html,true,650);
+}
+async function finish(s){
+  let html;
+  if(aud==='dev'){
+    await refreshCount();
+    const n=DEV.match!=null&&DEV.total!=null?`${DEV.match} de ${DEV.total} investidores ajustam-se ao seu projeto. `:'';
+    s.contact='name';
+    await say(s,`Essas são as 7 respostas. ${n}Agora pontuo a preparação do seu projeto para o financiamento. Como se chama?`);
+    return;
+  }else{
+    s.done=true;
+    const r=invPart(s.a),say_=[];
+    if(!r.n)say_.push('Neste momento nenhum se ajusta. Aviso-o assim que chegar um que sim, e posso mostrar-lhe os que estão quase lá se alargar a fase ou o ticket.');
+    else{say_.push(`Comparei ${r.N} projetos com o seu mandato. ${plural(r.n,'project')} cumprem todos os critérios.`);
+      if(r.near)say_.push(`${plural(r.near,'more project')} ajustar-se-iam se aceitasse uma fase mais precoce.`);
+      say_.push('Continuo a ler os novos pedidos durante a noite e escrevo-lhe assim que entrar um que se ajuste.')}
+    html=`<span>Isto é o que o seu mandato devolve hoje.</span><ul class="sl">${say_.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`+
+      (r.m.length?`<div class="rows">${r.m.slice(0,3).map(p=>`<div class="r"><b style="font-weight:500">${AS[p.as]} · ${GEO[p.geo]}</b><span class="pill b">Ajuste ${score(p)} %</span><small>${INS[p.ins]} ${eur(p.ask)} · ${p.ins==='equity'?'capital '+Math.round(p.ltc*100)+' % do custo':'LTC '+Math.round(p.ltc*100)+' %'} · margem ${Math.round(p.margin*100)} % · ${LICN[p.lic].toLowerCase()} · promotor com ${plural(p.track,'project')} concluídos</small></div>`).join('')}</div>`:'')+
+      `<button class="btn plan sm" type="button" data-signup="inv">Receber avisos de novas correspondências</button>`;
+  }
+  await say(s,html,true,650);
+}
+function resetChat(m){
+  if(m==='dev')CONTACT=null;
+  ST[m]={msgs:[],a:{},qi:0,done:false,gated:false,typing:false,tmp:[]};const s=ST[m];
+  s.msgs.push({r:'a',t:(m==='dev'?'Olá, sou o seu agente Cobuildy. Responda a 7 perguntas e, ao longo da conversa, comparo o seu projeto com a nossa base real de investidores.':'Olá, sou o seu agente Cobuildy. Ao longo da conversa, comparo os projetos ativos com o seu mandato.')+'\n\n'+Q[m][0].q});
+}
+$('c-form').addEventListener('submit',e=>{e.preventDefault();const t=$('c-in').value.trim();if(!t)return;$('c-in').value='';submit(t)});
+$('c-reset').onclick=()=>{if(busy)return;resetChat(aud);renderChat()};
+$('c-chips').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.dataset.signup!==undefined||busy||flying)return;const s=ST[aud],q=Q[aud][s.qi];
+  if(b.dataset.act==='reset'){resetChat(aud);renderChat();return}
+  if(b.dataset.act==='cont'){if(s.tmp.length)submit(labelOf('geo',s.tmp),[...s.tmp]);return}
+  if(b.dataset.i===undefined||!q)return;const c=curChips()[+b.dataset.i];
+  if(q.multi){const v=c.v;s.tmp=s.tmp.includes(v)?s.tmp.filter(x=>x!==v):[...s.tmp,v];renderChat();return}
+  pickFly(b,c);
+});
+
+/* Typing a place shows matching towns as buttons; Back undoes the last answer (or the unknown-place question). */
+$('c-in').addEventListener('input',()=>{
+  const s=ST[aud],q=Q[aud][s.qi];
+  if(aud!=='dev'||!q||q.k!=='geo'||s.pc||s.done||s.gated||s.contact){if(SUG.length){SUG=[];paintChips()}return}
+  const v=$('c-in').value;
+  if(!PLX){loadPlaces().then(()=>{if($('c-in').value===v)$('c-in').dispatchEvent(new Event('input'))});return}
+  SUG=PLX.suggest(v);paintChips()});
+$('c-in').addEventListener('focus',()=>{if(aud==='dev')loadPlaces()});
+$('c-back').addEventListener('click',async()=>{
+  if(busy||flying)return;const s=ST[aud];SUG=[];$('c-in').value='';
+  if(s.pc){s.pc=null;s.msgs.length=s.pcLen;renderChat();return}
+  const h=s.hist&&s.hist.pop();if(!h)return;
+  busy=true;h.keys.forEach(k=>delete s.a[k]);if(aud==='dev'&&h.keys.includes('geo'))delete s.a.city;
+  s.msgs.length=h.mlen;if(h.pc){s.pc=h.pc;s.pcLen=h.pcLen}s.tmp=[];s.typing=false;nextQ(s);
+  if(aud==='dev'&&(h.keys.includes('geo')||h.keys.includes('ask')))await refreshCount();
+  busy=false;renderChat()});
+/* A chosen answer turns green with a tick for a moment, then flies into the user's message bubble. */
+let flying=false;
+const REDUCED=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function pickFly(btn,c){
+  if(REDUCED||!btn.animate){submit(c.l,c.v,c.city);return}
+  flying=true;stopHint();btn.classList.add('picked');
+  setTimeout(()=>{
+    try{
+      const from=btn.getBoundingClientRect(),bg=getComputedStyle(btn).backgroundColor,fg=getComputedStyle(btn).color;
+      const fly=document.createElement('div');fly.className='fly';
+      fly.innerHTML='<span class="ck">\u2713</span><span></span>';fly.lastChild.textContent=c.l;
+      Object.assign(fly.style,{left:from.left+'px',top:from.top+'px',width:from.width+'px',height:from.height+'px'});
+      document.body.appendChild(fly);
+      submit(c.l,c.v,c.city);                // the user's message is added synchronously
+      const s=ST[aud],m=[...s.msgs].reverse().find(x=>x.r==='u');
+      if(m){m.hold=true;renderChat()}
+      const target=[...document.querySelectorAll('#c-msgs .b.hold')].pop();
+      const done=()=>{fly.remove();if(m)m.hold=false;document.querySelectorAll('#c-msgs .b.hold').forEach(x=>{x.classList.remove('hold');x.classList.add('pop')});flying=false};
+      if(!target){done();return}
+      const to=target.getBoundingClientRect(),tcs=getComputedStyle(target);
+      fly.firstChild.animate([{maxWidth:'1.2em',marginRight:'6px',opacity:1},{maxWidth:'0px',marginRight:'0px',opacity:0}],{duration:360,fill:'forwards'});
+      fly.animate([
+        {left:from.left+'px',top:from.top+'px',width:from.width+'px',height:from.height+'px',background:bg,borderColor:bg,color:fg,borderRadius:'999px'},
+        {left:to.left+'px',top:to.top+'px',width:to.width+'px',height:to.height+'px',background:tcs.backgroundColor,borderColor:tcs.backgroundColor,color:tcs.color,borderRadius:'16px 6px 16px 16px'}
+      ],{duration:560,easing:'cubic-bezier(.45,0,.2,1)',fill:'forwards'}).onfinish=done;
+      setTimeout(()=>{if(flying)done()},1500);   // safety net
+    }catch(err){flying=false;document.querySelectorAll('.fly').forEach(x=>x.remove())}
+  },380);
+}
+/* First-view hint: the question and its answer buttons breathe three times when the chat scrolls into view, once per visit. */
+let hintOver=false;
+function stopHint(){hintOver=true;['demo','c-chips','c-msgs'].forEach(i=>$(i).classList.remove('hint'))}
+if(!REDUCED&&'IntersectionObserver' in window){
+  const io=new IntersectionObserver(es=>{
+    if(hintOver||!es.some(e=>e.isIntersecting))return;io.disconnect();
+    setTimeout(()=>{const s=ST[aud];if(hintOver||s.done||s.qi!==0||Object.keys(s.a).length)return;
+      ['demo','c-chips','c-msgs'].forEach(i=>$(i).classList.add('hint'));setTimeout(stopHint,5600)},500)
+  },{threshold:.8});
+  io.observe($('c-chips'));
+}
+$('c-in').addEventListener('focus',stopHint);
+$('c-chips').addEventListener('pointerdown',stopHint);
+/* ---------- audience switch ---------- */
+let aud='dev';
+const COPY={
+ dev:{chips:[],t:'Descubra se o seu projeto está <em>pronto para financiamento</em>',l:'Trabalho para si <b>24/7</b>: ligo o seu projeto a financiadores e investidores institucionais e trato do trabalho rotineiro. Paga <b>apenas quando o capital chega</b>.',n:'Experimente o agente no chat. Sem registo.',
+  ah:'Um agente que nunca se desliga',ap:'Enquanto constrói, vigia o mercado, mantém o seu perfil pronto e faz avançar o contacto com investidores. Sabe o que cada um exige e o que ainda lhes deve.',know:['Mandatos de financiadores e fundos','Dimensões de ticket e limites de LTC','Requisitos de licenças','Os seus documentos e as suas lacunas','Perguntas em aberto de investidores','Comparáveis de mercado'],
+  sh:'Da primeira mensagem à term sheet',steps:[['Conte ao agente','Descreva o projeto com as suas palavras ou carregue o que tiver. O perfil constrói-se ao lado do chat e mostra o que falta.','Passo 1 · Você'],['Aprove o plano','O agente redige o teaser, escolhe os investidores e escreve as mensagens. Revê e confirma antes de se enviar seja o que for.','Passo 2 · O agente redige, você aprova'],['É apresentado','Os investidores interessados recebem o data room. A sua equipa e a nossa tratam de chamadas, condições e fecho. O agente continua a pedir os detalhes.','Passo 3 · O agente insiste, as pessoas fecham']],
+  fh:'Ponha hoje um agente a trabalhar no seu projeto',
+  log:['Voltei a comparar 41 mandatos de financiadores com o seu projeto','Um novo fundo abriu um mandato sénior de 2–8 M€ para a Costa del Sol. Correspondências +3','Aviso de conflito: o titular da certidão predial não coincide com a sua sociedade promotora','Teaser pronto. Aguardo a sua aprovação antes de enviar seja o que for','O investidor C-17 pediu a certidão predial. Resposta redigida, à espera do seu OK','Enviado o acompanhamento de 7 dias a 4 investidores que não respondem (lote aprovado por si)','Relatório semanal preparado para a sua chamada de segunda-feira']},
+ inv:{chips:[],t:'Descubra que projetos <em>se ajustam ao seu mandato</em>',l:'Trabalho para si <b>24/7</b>: reviso cada novo projeto de Espanha e Portugal com os seus critérios e trago-lhe <b>apenas os que se ajustam</b>, com os números já estruturados. Tem acesso a operações fora de mercado e nunca o apresento a ninguém <b>sem o seu sim</b>.',n:'Experimente o agente no chat. Sem registo.',
+  ah:'Um agente que filtra enquanto dorme',ap:'Lê os novos pedidos à medida que chegam, compara-os com o seu mandato e com o mercado, e diz-lhe o que merece o seu tempo.',know:['O seu mandato e os seus limites','Cada projeto ativo','Historial dos promotores','Preço face a comparáveis','Se o data room está completo','O que descartou e porquê'],
+  sh:'De um mandato a uma decisão',steps:[['Defina o seu mandato','Zonas, instrumentos, dimensão de ticket e a fase mínima que aceita. Pode alterá-lo quando quiser.','Passo 1 · Você'],['Reveja a pré-seleção','O agente filtra cada projeto, estrutura os números e redige perguntas para o promotor. Abre apenas o que se ajusta.','Passo 2 · O agente filtra, você escolhe'],['Conheça o promotor','Aceite uma apresentação e receba o data room. Faz a due diligence e decide. Nós não interferimos na sua decisão.','Passo 3 · Você decide']],
+  fh:'Ponha hoje um agente a trabalhar no seu mandato',
+  log:['Li 6 novos pedidos durante a noite. 2 cumprem o seu mandato','Novo projeto sénior na Costa del Sol: LTC 58 %, licença concedida. Adicionado à sua pré-seleção','Comparei o preço por m² com 14 vendas recentes da zona','Historial do promotor revisto em 3 operações pré-selecionadas','O data room de L-08 está completo e pronto para a sua revisão','Redigi três perguntas para o promotor. Aguardo o seu OK','Um projeto que descartou no mês passado baixou de preço. O ajuste passa de 71 % para 86 %']}
+};
+function setAud(k){
+  aud=k;const c=COPY[k];
+  $('aud-dev').setAttribute('aria-pressed',k==='dev');$('aud-inv').setAttribute('aria-pressed',k==='inv');
+  $('proof').innerHTML=c.chips.map(x=>`<li>${x}</li>`).join('');$('h-title').innerHTML=c.t;$('h-lede').classList.toggle('plain',typeof c.l==='string');$('h-lede').innerHTML=(typeof c.l==='string'?[c.l]:c.l).map(x=>`<span>${x}</span>`).join('');$('h-note').textContent='Toque numa resposta no chat. Sem registo.';
+  $('d-tag').textContent=k==='dev'?'Experimente agora':'Defina o seu mandato';
+  $('ag-h').textContent=c.ah;$('ag-p').textContent=c.ap;$('ag-know').innerHTML=c.know.map(x=>`<span>${x}</span>`).join('');
+  $('st-h').textContent=c.sh;$('f-h').textContent=c.fh;
+  $('steps').innerHTML=c.steps.map(s=>`<article class="card"><span class="mono t">${s[2]}</span><h3>${s[0]}</h3><p>${s[1]}</p></article>`).join('');
+  $('h-cta').textContent='Responda à primeira pergunta';$('f-cta').textContent=k==='inv'?'Comece a receber correspondências':'Comece grátis';document.querySelectorAll('.final [data-signup]').forEach(b=>b.dataset.signup=k);
+  logInit();
+  renderChat();
+}
+$('aud-dev').onclick=()=>setAud('dev');$('aud-inv').onclick=()=>setAud('inv');
+
+/* ---------- agent log (illustrative, ticks while visible) ---------- */
+let logIdx=0,logMin=3*60+12,logTimer=null;
+const hhmm=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+function logLine(txt,isNew){const needs=/Aguardo o seu|seu OK|sua revisão|sua aprovação/.test(txt);return `<div class="ev ${isNew?'new':''}"><time>${hhmm(logMin)}</time><span>${txt}${needs?'<em>precisa de si</em>':''}</span></div>`}
+function logInit(){
+  const L=COPY[aud].log;logIdx=0;logMin=3*60+12;let h='';
+  for(let i=0;i<5;i++){h=logLine(L[logIdx%L.length],false)+h;logIdx++;logMin+=2+i}
+  $('log').innerHTML=h;
+}
+function logTick(){
+  if(document.hidden)return;const L=COPY[aud].log;logMin+=1+(logIdx%3);
+  const box=$('log');box.insertAdjacentHTML('afterbegin',logLine(L[logIdx%L.length],true));logIdx++;
+  while(box.children.length>5)box.lastElementChild.remove();
+}
+if(!matchMedia('(prefers-reduced-motion:reduce)').matches)logTimer=setInterval(logTick,3400);
+
+/* ---------- sign-up dialog (nothing is sent) ---------- */
+let role='dev',ctxDev='',ctxInv='';
+function ctxText(r){
+  const a=ST[r].a;
+  if(r==='dev'){const d=ST.dev.a,lab=k=>d[k]===undefined?null:labelOf(k,d[k]);return [`${lab('strategy')||'Tipo de projeto por indicar'} · ${lab('geo')||'mercado por indicar'}`,`${lab('fstage')||'Fase por indicar'} · licenças: ${lab('permit')||'por indicar'}`,`GDV ${lab('gdv')||'por indicar'} · angariação ${lab('ask')||'por indicar'} · capital próprio ${lab('equity')||'por indicar'}`,DEV.total!=null&&DEV.match!=null?`${plural(DEV.match,'investor')} ajustam-se${d.ask?'':' para já'}`:'Investidores comparados com a rede']}
+  const x=invPart(a);return [a.geo?a.geo.map(g=>GEO[g]).join(', '):'Sem zona ainda',`${a.ins?(a.ins==='any'?'Qualquer instrumento':INSL[a.ins]):'Instrumento em aberto'} · ticket ${a.tk?TKL[a.tk]:'em aberto'}`,`${plural(x.n,'live project')} ${x.n===1?'ajusta-se':'ajustam-se'} ${x.full?'hoje':'para já'}`]
+}
+function setRole(r){
+  role=r;$('r-dev').setAttribute('aria-pressed',r==='dev');$('r-inv').setAttribute('aria-pressed',r==='inv');
+  $('dl-p').textContent=r==='dev'?'Diga-nos quem é. O agente continua onde esta página ficou.':'Diga-nos quem é. Poderá guardar o seu mandato e receber correspondências.';
+  const c=$('dl-carry'),t=ctxText(r);c.hidden=false;c.innerHTML='<span class="mono">Trazido desta página</span>'+t.map(x=>`<div>${x}</div>`).join('');
+}
+function openSignup(r){
+  setRole(r||aud);$('dl-form').hidden=false;$('dl-done').hidden=true;$('su-err').hidden=true;$('ov').hidden=false;
+  setTimeout(()=>$('su-name').focus(),30);
+}
+function closeSignup(){$('ov').hidden=true}
+const LOGIN='/login';
+function devCarry(){const d={...ST.dev.a},p=PERM.find(x=>x.v===d.permit);if(p)d.stage=p.st;delete d.permit;if(d.ask!=null&&d.equity!=null)d.cost=d.ask+d.equity;if(CONTACT)d.score=CONTACT.score;return d}
+function saveCarry(){try{localStorage.setItem('cb.carry.v1',JSON.stringify({role:aud,dev:devCarry(),inv:ST.inv.a,ts:Date.now(),...(CONTACT?{sid:CONTACT.sid,name:CONTACT.name,phone:CONTACT.phone}:{})}))}catch(e){}}
+addEventListener('pagehide',saveCarry);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveCarry()});
+$('h-cta').addEventListener('click',()=>{const d=$('demo'),c=$('c-chips'),m=$('c-msgs');d.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'center'});
+  [d,c,m].forEach(x=>x.classList.remove('hint'));void d.offsetWidth;setTimeout(()=>[d,c,m].forEach(x=>x.classList.add('hint')),350)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-signup]');if(b){saveCarry();const r=b.dataset.signup||aud;location.href=LOGIN+'?role='+(r==='inv'?'investor':'developer')+(b.dataset.auto?'&auto='+b.dataset.auto:'');return}
+  if(e.target===$('ov'))closeSignup();
+  });
+$('dl-x').onclick=closeSignup;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSignup()}});
+$('r-dev').onclick=()=>setRole('dev');$('r-inv').onclick=()=>setRole('inv');
+$('su').addEventListener('submit',async e=>{
+  e.preventDefault();const n=$('su-name').value.trim(),m=$('su-mail').value.trim().toLowerCase();
+  if(!n||!/.+@.+\..+/.test(m)){$('su-err').hidden=false;return}
+  $('su-err').hidden=true;const btn=e.target.querySelector('button[type=submit]');btn.disabled=true;
+  try{
+    const r=await fetch(SB_URL+'/rest/v1/access_requests',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},
+      body:JSON.stringify({name:n,email:m,role:role==='dev'?'developer':'investor',context:ctxText(role).join(' | ').slice(0,500)})});
+    if(!r.ok&&r.status!==409)throw new Error('http '+r.status);
+  }catch(err){btn.disabled=false;$('su-err').textContent='Algo falhou. Tente novamente ou escreva para info@cobuildy.com.';$('su-err').hidden=false;return}
+  btn.disabled=false;$('dn-name').textContent=n.split(' ')[0];
+  $('dn-steps').innerHTML=['Analisamos o seu pedido, normalmente num dia útil','Recebe um email com uma ligação de acesso','Entra e continua com os dados que introduziu aqui'].map(x=>`<li>${x}</li>`).join('');
+  const t=ctxText(role);$('dn-carry').hidden=false;$('dn-carry').innerHTML='<span class="mono">Guardado a partir desta página</span>'+t.map(x=>`<div>${x}</div>`).join('');
+  $('dn-cta').innerHTML='<a class="btn plan block" href="/login">Entrar</a>';
+  $('dl-form').hidden=true;$('dl-done').hidden=false;
+});
+
+/* ---------- init ---------- */
+resetChat('dev');resetChat('inv');setAud('dev');
+rpc('funnel_stats').then(r=>{if(r&&typeof r.investors==='number'&&r.investors>0){DEV.total=r.investors;DEV.match=r.investors;if(aud==='dev')renderChat()}});
+</script>
