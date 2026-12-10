@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { describeAnswers, ENTRY_LABEL, complete, numbers, qualified, parseMoney, score, toCarry, verdict } from './funnel'
+import { answerRows, describeAnswers, leadFlags, ENTRY_LABEL, complete, numbers, qualified, parseMoney, score, toCarry, verdict } from './funnel'
 import { devUpdates } from './carry'
 
 describe('parseMoney with a unit', () => {
@@ -141,5 +141,24 @@ describe('qualified lead', () => {
     expect(qualified({ gdv: 9e6, ask: 5e6, equity: 0 })).toBe(false)
     expect(qualified({ gdv: 9e6, ask: 4e5, equity: 4e5 })).toBe(false)
     expect(qualified({ gdv: 9e6, ask: 8e5, equity: 2e5 })).toBe(true)
+  })
+})
+
+describe('lead card helpers', () => {
+  it('lists the answers in the order of the questions', () => {
+    const rows = answerRows({ strategy: 'land', geo: 'BCN', city: 'Madrid', stage: 'licensed', gdv: 4_900_000, ask: 300_000, equity: 1_600_000, permit: 'granted' })
+    expect(rows.map(r => r[0])).toEqual(['Project type', 'Location', 'Stage', 'GDV (value when finished)', 'Capital needed', 'Own equity', 'Permits'])
+    expect(rows.find(r => r[0] === 'Own equity')?.[1]).toBe('€1,600,000')
+    expect(rows[1][1]).toBe('Madrid')
+    expect(answerRows(null)).toEqual([])
+  })
+  it('flags amounts that do not fit together and says why a lead is not qualified', () => {
+    expect(leadFlags({ gdv: 1e6, ask: 1e6, equity: 9e8 }).map(f => f.level)).toEqual(['warn'])
+    expect(leadFlags({ gdv: 2e5, ask: 1.3e6, equity: 4e5 }).some(f => f.level === 'warn' && f.text.includes('larger than the GDV'))).toBe(true)
+    expect(leadFlags({ gdv: 7.3e6, ask: 6e6, equity: 1.3e6 }).some(f => f.text.includes('no margin'))).toBe(true)
+    expect(leadFlags({ gdv: 3e6, ask: 1e6, equity: 5e5 })).toEqual([])
+    expect(leadFlags({ gdv: 1e6, ask: 2.5e5, equity: 2e5 }).map(f => f.text)).toEqual(['Not qualified: the capital needed is below €500,000.'])
+    expect(leadFlags({ gdv: 5e6, ask: 3e6, equity: 3e5 }).map(f => f.text)).toEqual(['Not qualified: own equity is below 20% of the total cost.'])
+    expect(leadFlags({ gdv: 5e6 })).toEqual([])
   })
 })

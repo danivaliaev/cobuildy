@@ -157,3 +157,35 @@ export function metaCookies(): { fbp?: string; fbc?: string } {
   if (!fbc && fbclid) fbc = `fb.1.${Date.now()}.${fbclid}`
   return { ...(fbp ? { fbp } : {}), ...(fbc ? { fbc } : {}) }
 }
+
+/** The answers of a lead, one line per question, in the order the visitor was asked. */
+export function answerRows(a: Record<string, unknown> | null | undefined): Array<[string, string]> {
+  if (!a) return []
+  const x = a as Answers & Record<string, unknown>
+  const str = STRATEGY.find(s => s.v === x.strategy)
+  const stage = x.strategy ? STAGES[x.strategy as Strategy]?.find(s => s.v === x.stage) : undefined
+  const place = typeof x.city === 'string' && x.city ? x.city : REGIONS.find(r => r.v === x.geo)?.label ?? COUNTRIES.find(c => c.v === x.geo)?.label
+  const permit = PERMITS.find(p => p.v === x.permit)?.label
+  const money = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? `€${v.toLocaleString('en-GB')}` : null)
+  const rows: Array<[string, string | null | undefined]> = [
+    ['Project type', str?.label], ['Location', place], ['Stage', stage?.label], ['GDV (value when finished)', money(x.gdv)],
+    ['Capital needed', money(x.ask)], ['Own equity', x.equity === 0 ? 'None (€0)' : money(x.equity)], ['Permits', permit],
+  ]
+  return rows.filter((r): r is [string, string] => !!r[1])
+}
+
+export interface LeadFlag { level: 'warn' | 'info'; text: string }
+/** Points to check in a lead's numbers: amounts that do not fit together are usually a typo, and the reasons a lead is not qualified. */
+export function leadFlags(a: Record<string, unknown> | null | undefined): LeadFlag[] {
+  const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+  const gdv = num(a?.gdv), ask = num(a?.ask), eq = num(a?.equity)
+  if (gdv == null || ask == null || eq == null) return []
+  const fmt = (v: number) => `€${v.toLocaleString('en-GB')}`
+  const out: LeadFlag[] = []
+  if (eq > gdv) out.push({ level: 'warn', text: `Own equity (${fmt(eq)}) is larger than the GDV (${fmt(gdv)}). Probably a typo in the amount; ask the developer.` })
+  if (ask > gdv) out.push({ level: 'warn', text: `The capital needed (${fmt(ask)}) is larger than the GDV (${fmt(gdv)}). The numbers do not fit together.` })
+  if (out.length === 0 && numbers({ gdv, ask, equity: eq }).margin <= 0) out.push({ level: 'warn', text: 'Capital needed plus own equity is not below the GDV, so there is no margin.' })
+  if (ask < QUALIFIED_MIN_ASK) out.push({ level: 'info', text: `Not qualified: the capital needed is below ${fmt(QUALIFIED_MIN_ASK)}.` })
+  else if (numbers({ gdv, ask, equity: eq }).equityShare < QUALIFIED_MIN_EQUITY) out.push({ level: 'info', text: `Not qualified: own equity is below ${Math.round(QUALIFIED_MIN_EQUITY * 100)}% of the total cost.` })
+  return out
+}

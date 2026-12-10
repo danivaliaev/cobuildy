@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { cameFrom, countUsers, filterUsers, projectsLink, roleLabel, type UserRow } from './users'
 
-const u = (o: Partial<UserRow>): UserRow => ({ id: 'x', created_at: '2026-12-09T17:51:00Z', name: null, email: null, phone: null, role: 'developer', company: null, projects: 0, entry: null, campaign: null, score: null, cta: null, completed: null, guessed: null, ...o })
+const u = (o: Partial<UserRow>): UserRow => ({ id: 'x', created_at: '2026-12-09T17:51:00Z', name: null, email: null, phone: null, role: 'developer', company: null, projects: 0, entry: null, campaign: null, score: null, cta: null, completed: null, session_id: null, guessed: null, ...o })
 const rows = [
   u({ id: '1', name: 'Miguel Gisbert', email: 'miguel@example.com', phone: '+34 643 701 138', entry: 'meta', campaign: 'es_site', cta: true }),
   u({ id: '2', name: 'Ana', role: 'investor', email: 'ana@fund.eu' }),
