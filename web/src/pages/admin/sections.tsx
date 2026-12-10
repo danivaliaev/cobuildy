@@ -5,6 +5,7 @@ import { useAuth } from '../../auth'
 import { eur, when } from '../../lib/format'
 import { Empty, ErrorLine, Field, Pill, useAction, useLoad } from '../../components/ui'
 import { ENTRY_LABEL, describeAnswers } from '../../lib/funnel'
+import { USER_FILTERS, cameFrom, countUsers, filterUsers, type UserFilter, type UserRow } from '../../lib/users'
 import { notifyChanged } from './counts'
 import { ProjectReview } from './ProjectReview'
 import { GEO, ASSET, INV_GEO, INV_ASSET, INSTRUMENT, CHANNEL, STAGE_LABEL, type InvestorReply, type Invitation, type Investor, type Project, type Role } from '../../lib/types'
@@ -310,3 +311,35 @@ export function Funnel() {
   )
 }
 
+
+export function Users() {
+  const [filter, setFilter] = useState<UserFilter>('all')
+  const [q, setQ] = useState('')
+  const list = useLoad(() => rpc<UserRow[]>('admin_users'), [])
+  const rows = list.data ?? []
+  const shown = filterUsers(rows, filter, q)
+  const counts = countUsers(rows)
+  const tone = (r: UserRow['role']) => (r === 'developer' ? 'plan' : r === 'investor' ? 'good' : r === 'pending' ? 'warn' : undefined)
+  return (
+    <section className="adm-card">
+      <div className="row">
+        <select aria-label="Role" value={filter} onChange={e => setFilter(e.target.value as UserFilter)}>
+          {USER_FILTERS.map(([k, l]) => <option key={k} value={k}>{l} ({counts[k]})</option>)}</select>
+        <input aria-label="Search" type="search" placeholder="Name, email, phone, campaign" value={q} onChange={e => setQ(e.target.value)} style={{ flex: 1, minWidth: 220 }} />
+      </div>
+      <ErrorLine error={list.error} />
+      {list.data && (shown.length === 0 ? <Empty>No users match.</Empty> : <div className="scrollx"><table>
+        <thead><tr><th>Registered</th><th>Name</th><th>Email</th><th>Phone</th><th>Role</th><th>Company</th><th>Projects</th><th>Came from</th><th>Funnel</th></tr></thead>
+        <tbody>{shown.map(r => (
+          <tr key={r.id}>
+            <td>{when(r.created_at)}</td><td>{r.name ?? '—'}</td><td>{r.email ?? '—'}</td>
+            <td>{r.phone ? <a href={`tel:${r.phone.replace(/[^+0-9]/g, '')}`}>{r.phone}</a> : '—'}</td>
+            <td><Pill tone={tone(r.role)}>{r.role === 'pending' ? 'not onboarded' : r.role}</Pill></td>
+            <td>{r.company ?? '—'}</td><td>{r.projects}</td>
+            <td>{cameFrom(r, ENTRY_LABEL)}</td>
+            <td>{r.entry ? `${r.cta ? 'Pressed Unlock' : r.completed ? 'Saw result' : 'Left contacts'}${r.score != null ? ` · ${r.score}` : ''}` : '—'}</td>
+          </tr>))}</tbody>
+      </table></div>)}
+    </section>
+  )
+}
