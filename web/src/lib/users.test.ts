@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cameFrom, countUsers, filterUsers, roleLabel, type UserRow } from './users'
+import { cameFrom, countUsers, filterUsers, projectsLink, roleLabel, type UserRow } from './users'
 
 const u = (o: Partial<UserRow>): UserRow => ({ id: 'x', created_at: '2026-12-09T17:51:00Z', name: null, email: null, phone: null, role: 'developer', company: null, projects: 0, entry: null, campaign: null, score: null, cta: null, completed: null, guessed: null, ...o })
 const rows = [
@@ -33,6 +33,10 @@ describe('users list', () => {
     expect(roleLabel('unconfirmed')).toBe('link not opened')
     expect(roleLabel('pending')).toBe('onboarding not finished')
     expect(roleLabel('developer')).toBe('developer')
+  })
+  it('links a project count to the project, or to the developer\'s list when there are several', () => {
+    expect(projectsLink('u1', ['p1'])).toBe('/admin/projects?owner=u1&open=p1')
+    expect(projectsLink('u1', ['p1', 'p2'])).toBe('/admin/projects?owner=u1')
   })
   it('says where a person came from', () => {
     const L = { meta: 'Meta page', site: 'Main site' }

@@ -5,7 +5,8 @@ import { useAuth } from '../../auth'
 import { eur, when } from '../../lib/format'
 import { Empty, ErrorLine, Field, Pill, useAction, useLoad } from '../../components/ui'
 import { ENTRY_LABEL, describeAnswers } from '../../lib/funnel'
-import { USER_FILTERS, cameFrom, countUsers, filterUsers, roleLabel, type UserFilter, type UserRow } from '../../lib/users'
+import { Link } from 'react-router-dom'
+import { USER_FILTERS, cameFrom, countUsers, filterUsers, projectsLink, roleLabel, type UserFilter, type UserRow } from '../../lib/users'
 import { notifyChanged } from './counts'
 import { ProjectReview } from './ProjectReview'
 import { GEO, ASSET, INV_GEO, INV_ASSET, INSTRUMENT, CHANNEL, STAGE_LABEL, type InvestorReply, type Invitation, type Investor, type Project, type Role } from '../../lib/types'
@@ -318,6 +319,14 @@ export function Users() {
   const [filter, setFilter] = useState<UserFilter>('all')
   const [q, setQ] = useState('')
   const list = useLoad(() => rpc<UserRow[]>('admin_users'), [])
+  // Which projects belong to whom, so that a project count can open the project.
+  const owned = useLoad(async () => {
+    const { data, error } = await supabase.from('projects').select('id,owner_id').limit(2000)
+    if (error) throw error
+    const by: Record<string, string[]> = {}
+    for (const p of data as Array<{ id: string; owner_id: string }>) (by[p.owner_id] ??= []).push(p.id)
+    return by
+  }, [])
   const rows = list.data ?? []
   const shown = filterUsers(rows, filter, q)
   const counts = countUsers(rows)
@@ -337,7 +346,7 @@ export function Users() {
             <td>{when(r.created_at)}</td><td>{r.name ?? '—'}</td><td>{r.email ?? '—'}</td>
             <td>{r.phone ? <><a href={`tel:${r.phone.replace(/[^+0-9]/g, '')}`}>{r.phone}</a>{r.guessed && <span className="muted" title="Matched to the funnel session by time and first name"> ~</span>}</> : '—'}</td>
             <td><Pill tone={tone(r.role)}>{roleLabel(r.role)}</Pill></td>
-            <td>{r.company ?? '—'}</td><td>{r.projects}</td>
+            <td>{r.company ?? '—'}</td><td>{r.projects > 0 ? <Link to={projectsLink(r.id, owned.data?.[r.id] ?? [])} title="Open the project">{r.projects}</Link> : r.projects}</td>
             <td>{cameFrom(r, ENTRY_LABEL)}</td>
             <td>{r.entry ? `${r.cta ? 'Pressed Unlock' : r.completed ? 'Saw result' : 'Left contacts'}${r.score != null ? ` · ${r.score}` : ''}` : '—'}</td>
           </tr>))}</tbody>

@@ -10,7 +10,7 @@ import { ratios, reviewFlags, type Review } from '../../lib/review'
 const SRC: Record<string, string> = { doc: 'from document', chat: 'told in chat', edit: 'typed by developer', form: 'form', site: 'site funnel', system: 'system' }
 
 /** Everything known about a project and its developer, with the points to check, and the Approve button at the end. */
-export function ProjectReview({ id, onClose, onApprove, busy }: { id: string; onClose: () => void; onApprove: () => void; busy: boolean }) {
+export function ProjectReview({ id, onClose, onApprove, busy, readOnly = false }: { id: string; onClose: () => void; onApprove: () => void; busy: boolean; readOnly?: boolean }) {
   const data = useLoad(() => rpc<Review>('admin_project_review', { p_project: id }), [id])
   const dl = useAction(async () => {})
   const [sure, setSure] = useState(false)
@@ -69,10 +69,10 @@ export function ProjectReview({ id, onClose, onApprove, busy }: { id: string; on
           <div className="muted" key={i}>{when(x.created_at)} · {x.completed_at ? `done, score ${x.score ?? '—'}` : `stopped at step ${x.step}`} · {x.name ?? ''} · {describeAnswers(x.answers).join(' · ')}</div>
         ))}
 
-        <div className="row" style={{ marginTop: 12 }}>
+        {!readOnly && <div className="row" style={{ marginTop: 12 }}>
           <span className="sp muted">{warns ? `${warns} point${warns === 1 ? '' : 's'} to check before approving.` : 'No warnings.'}</span>
           {warns > 0 && !sure ? <button className="btn" onClick={() => setSure(true)}>I checked them</button> : <button className="btn pri" disabled={busy} onClick={onApprove}>Approve teaser</button>}
-        </div>
+        </div>}
       </>}
     </div>
   )
