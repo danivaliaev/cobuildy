@@ -55,7 +55,7 @@ function SignedOut() {
   const { pathname, search, hash } = useLocation()
   const returning = /[?&#](code|access_token|error)=/.test(search + hash)
   const toLanding = pathname !== '/login' && !returning
-  useEffect(() => { if (toLanding) window.location.replace((/^\/es(\/|$)/.test(pathname) || detectLang() === 'es' ? '/landing-es.html' : '/landing.html') + search) }, [toLanding]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (toLanding) window.location.replace((/^\/es(\/|$)/.test(pathname) || (!/^\/pt(\/|$)/.test(pathname) && detectLang() === 'es') ? '/landing-es.html' : '/landing.html') + search) }, [toLanding]) // eslint-disable-line react-hooks/exhaustive-deps
   return toLanding ? <div className="login"><span className="muted">{tr('Loading…', 'Cargando…')}</span></div> : <Login />
 }
 
@@ -63,8 +63,8 @@ export function App() {
   const { loading, session, profile } = useAuth()
   if (!configured) return <div className="login"><div className="card"><h2>Configuration missing</h2><p className="muted">Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY. See web/.env.example.</p></div></div>
   // The ad funnel is public and has no menu, so nothing pulls the visitor away from the questions.
-  if (/^\/(es\/)?(meta|start)\/?$/.test(window.location.pathname)) return <Funnel />
-  if (/^\/(es\/)?privacy\/?$/.test(window.location.pathname)) return <PrivacyPolicy />
+  if (/^\/((es|pt)\/)?(meta|start)\/?$/.test(window.location.pathname)) return <Funnel />
+  if (/^\/((es|pt)\/)?privacy\/?$/.test(window.location.pathname)) return <PrivacyPolicy />
   if (loading) return <div className="login"><span className="muted">{tr('Loading…', 'Cargando…')}</span></div>
   if (!session) return <SignedOut />
   if (!profile) return <Onboarding />

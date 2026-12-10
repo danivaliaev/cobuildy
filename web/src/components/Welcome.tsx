@@ -37,7 +37,7 @@ export function Welcome({ name, fields, matches, completeness, openToTeaser, onC
       <div className="welcome-head">
         <div>
           <span className="mono muted">{t('Your account is ready', 'Tu cuenta está lista')}</span>
-          <h2 id="welcome-h">{name ? t(`Welcome, ${name}.`, `Te damos la bienvenida, ${name}.`) : t('Welcome.', 'Te damos la bienvenida.')} {t('Your project is already set up.', 'Tu proyecto ya está creado.')}</h2>
+          <h2 id="welcome-h">{name ? t(`Welcome, ${name}.`, `Te damos la bienvenida, ${name}.`, `Bem-vindo, ${name}.`) : t('Welcome.', 'Te damos la bienvenida.')} {t('Your project is already set up.', 'Tu proyecto ya está creado.')}</h2>
         </div>
         <button type="button" className="linkbtn" onClick={onClose} aria-label={t('Close this message', 'Cerrar este mensaje')}>{t('Close', 'Cerrar')}</button>
       </div>
@@ -45,12 +45,12 @@ export function Welcome({ name, fields, matches, completeness, openToTeaser, onC
         <button type="button" className="wstat wbtn" onClick={onInvestors}>
           <span className="mono muted">{t('Investors that fit your project', 'Inversores que encajan con tu proyecto')}</span>
           {matches ? <b>{fit + poss}</b> : <b>…</b>}
-          <small>{matches ? (poss > 0 ? t(`${fit} confirmed today. ${poss} more once you tell the agent your asset type and capital type. See who →`, `${fit} confirmados hoy. ${poss} más cuando le digas al agente tu tipo de activo y de capital. Ver quiénes →`) : t(`${fit} confirmed today. See who →`, `${fit} confirmados hoy. Ver quiénes →`)) : t('Matching in progress', 'Emparejamiento en curso')}</small>
+          <small>{matches ? (poss > 0 ? t(`${fit} confirmed today. ${poss} more once you tell the agent your asset type and capital type. See who →`, `${fit} confirmados hoy. ${poss} más cuando le digas al agente tu tipo de activo y de capital. Ver quiénes →`, `${fit} confirmados hoje. Mais ${poss} quando disser ao agente o seu tipo de ativo e de capital. Ver quais →`) : t(`${fit} confirmed today. See who →`, `${fit} confirmados hoy. Ver quiénes →`, `${fit} confirmados hoje. Ver quais →`)) : t('Matching in progress', 'Emparejamiento en curso')}</small>
         </button>
         <div className="wstat">
           <span className="mono muted">{t('Profile completeness', 'Perfil completado')}</span>
           <b>{completeness}<small>%</small></b>
-          <small>{openToTeaser > 0 ? t(`${openToTeaser} more ${openToTeaser === 1 ? 'answer' : 'answers'} until your teaser can go out`, `${openToTeaser} ${openToTeaser === 1 ? 'respuesta más' : 'respuestas más'} hasta que tu teaser pueda salir`) : t('Ready to submit your teaser', 'Listo para enviar tu teaser')}</small>
+          <small>{openToTeaser > 0 ? t(`${openToTeaser} more ${openToTeaser === 1 ? 'answer' : 'answers'} until your teaser can go out`, `${openToTeaser} ${openToTeaser === 1 ? 'respuesta más' : 'respuestas más'} hasta que tu teaser pueda salir`, `${openToTeaser === 1 ? 'Falta' : 'Faltam'} ${openToTeaser} ${openToTeaser === 1 ? 'resposta' : 'respostas'} até o teaser poder sair`) : t('Ready to submit your teaser', 'Listo para enviar tu teaser')}</small>
         </div>
       </div>
       {carried.length > 0 && (
@@ -83,7 +83,7 @@ export function FirstRun({ name, busy, onStart, onClose }: { name: string; busy:
         <div className="welcome-head">
           <div>
             <span className="mono muted">{t('Your account is ready', 'Tu cuenta está lista')}</span>
-            <h2 id="firstrun-h">{name ? t(`Welcome, ${name}.`, `Te damos la bienvenida, ${name}.`) : t('Welcome.', 'Te damos la bienvenida.')} {t('Let’s set up your first project.', 'Vamos a crear tu primer proyecto.')}</h2>
+            <h2 id="firstrun-h">{name ? t(`Welcome, ${name}.`, `Te damos la bienvenida, ${name}.`, `Bem-vindo, ${name}.`) : t('Welcome.', 'Te damos la bienvenida.')} {t('Let’s set up your first project.', 'Vamos a crear tu primer proyecto.')}</h2>
           </div>
           <button type="button" className="linkbtn" onClick={onClose} aria-label={t('Close this message', 'Cerrar este mensaje')}>{t('Close', 'Cerrar')}</button>
         </div>

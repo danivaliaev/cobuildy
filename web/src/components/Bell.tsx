@@ -9,11 +9,11 @@ export interface Note { id: string; kind: string; title: string; body: string | 
 export function ago(iso: string, now = Date.now()): string {
   const m = Math.max(0, Math.round((now - new Date(iso).getTime()) / 60000))
   if (m < 1) return tr('just now', 'ahora mismo')
-  if (m < 60) return tr(`${m} min ago`, `hace ${m} min`)
+  if (m < 60) return tr(`${m} min ago`, `hace ${m} min`, `há ${m} min`)
   const h = Math.round(m / 60)
-  if (h < 24) return tr(`${h} h ago`, `hace ${h} h`)
+  if (h < 24) return tr(`${h} h ago`, `hace ${h} h`, `há ${h} h`)
   const d = Math.round(h / 24)
-  return d < 7 ? tr(`${d} d ago`, `hace ${d} d`) : new Date(iso).toLocaleDateString(tr('en-GB', 'es-ES'), { day: 'numeric', month: 'short' })
+  return d < 7 ? tr(`${d} d ago`, `hace ${d} d`, `há ${d} d`) : new Date(iso).toLocaleDateString(tr('en-GB', 'es-ES'), { day: 'numeric', month: 'short' })
 }
 
 /** Notification bell: unread count, list of the latest 30, click opens the related screen. Refreshes every 30 seconds and when the tab regains focus. */
@@ -53,7 +53,7 @@ export function Bell() {
   const go = (n: Note) => { void mark([n.id]); setOpen(false); if (n.link) nav(n.link) }
   return (
     <div className="bell" ref={box}>
-      <button type="button" className="btn sm bellbtn" aria-label={unread ? t(`Notifications, ${unread} unread`, `Notificaciones, ${unread} sin leer`) : t('Notifications', 'Notificaciones')} aria-expanded={open} onClick={() => setOpen(o => !o)}>
+      <button type="button" className="btn sm bellbtn" aria-label={unread ? t(`Notifications, ${unread} unread`, `Notificaciones, ${unread} sin leer`, `Notificações, ${unread} por ler`) : t('Notifications', 'Notificaciones')} aria-expanded={open} onClick={() => setOpen(o => !o)}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0" /></svg>
         {unread > 0 && <span className="bdot">{unread > 9 ? '9+' : unread}</span>}
       </button>

@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase'
 import { CARRY_KEY } from '../lib/carry'
 import { eurFor } from '../lib/format'
 import { FUNNEL } from '../i18n/funnel'
-import { otherLangHref, useLang } from '../i18n'
+import { LANGS, otherLangHref, privacyHref, useLang } from '../i18n'
 import { geoCode } from '../lib/profile'
 import { loadPlaces, type Place, type Places } from '../lib/places'
 import { ConsentBanner } from '../components/ConsentBanner'
@@ -90,7 +90,7 @@ export function Funnel() {
     setContactBad(null); setWho({ name: n, phone: ph })
     void save(sid, { step: 8, answers: a, name: n, phone: ph })
     const q = qualified(a), sc = score(a).total
-    track('Lead', false, { content_name: 'funnel_es', value: q ? 1 : 0, currency: 'EUR', score: sc, qualified: q }, `${sid}-lead`)
+    track('Lead', false, { content_name: `funnel_${lang}`, value: q ? 1 : 0, currency: 'EUR', score: sc, qualified: q }, `${sid}-lead`)
     if (q) track('QualifiedLead', true, { score: sc }, `${sid}-qlead`)
     // Server-side twin of the same events (deduplicated by event id). It reads the answers from the database and only runs when marketing cookies were accepted.
     if (getConsent() === 'granted') {
@@ -144,7 +144,7 @@ export function Funnel() {
     <div className="fn">
       <header className="fn-top"><span className="fn-logo">Cobuildy</span>
         <nav className="fn-lang" aria-label="Language">
-          {(['en', 'es'] as const).map(l => l === lang ? <b key={l} aria-current="true">{l.toUpperCase()}</b> : <a key={l} href={otherLangHref(l)} hrefLang={l}>{l.toUpperCase()}</a>)}
+          {LANGS.map(l => l === lang ? <b key={l} aria-current="true">{l.toUpperCase()}</b> : <a key={l} href={otherLangHref(l)} hrefLang={l}>{l.toUpperCase()}</a>)}
         </nav></header>
       <main className="fn-main">
         <div className={`fn-intro${phase === 'ask' && i === 0 ? '' : ' later'}`}>
@@ -204,7 +204,7 @@ export function Funnel() {
                   <div className="fn-units" role="group" aria-label={L.unitAria}>
                     <button type="button" className={`fn-chip${unit === 'k' ? ' on' : ''}`} aria-pressed={unit === 'k'} onClick={() => setUnit('k')}>{L.thousand}</button>
                     <button type="button" className={`fn-chip${unit === 'm' ? ' on' : ''}`} aria-pressed={unit === 'm'} onClick={() => setUnit('m')}>{L.million}</button>
-                    {text.trim() && typed != null && <span className="fn-pre" aria-live="polite">= {typed === 0 ? (lang === 'es' ? '0 €' : '€0') : eur(typed)}</span>}
+                    {text.trim() && typed != null && <span className="fn-pre" aria-live="polite">= {typed === 0 ? (lang !== 'en' ? '0 €' : '€0') : eur(typed)}</span>}
                   </div>
                   {bad && <span className="fn-bad" role="alert">{step === 'equity' ? L.moneyBadEquity : L.moneyBad}{L.moneyHint}.</span>}
                   {step === 'equity' && <button type="button" className="fn-link" onClick={() => next({ equity: 0 })}>{L.noEquityBtn}</button>}
@@ -224,7 +224,7 @@ export function Funnel() {
                   onChange={e => { setPhone(e.target.value); setContactBad(null) }} aria-invalid={contactBad === 'phone'} />
                 {contactBad && <span className="fn-bad" role="alert">{contactBad === 'name' ? L.nameBad : L.phoneBad}</span>}
                 <button className="fn-cta" type="submit">{L.showAssessment}</button>
-                <span className="fn-fine">{L.fine} <a href={lang === 'es' ? '/es/privacy' : '/privacy'}>{L.privacy}</a></span>
+                <span className="fn-fine">{L.fine} <a href={privacyHref(lang)}>{L.privacy}</a></span>
               </form>
               <button type="button" className="fn-link" onClick={back}>{L.back}</button>
             </div>
@@ -263,7 +263,7 @@ export function Funnel() {
       </main>
       <footer className="fn-foot">
         <span>{L.footer}</span>
-        <a href={lang === 'es' ? '/es/privacy' : '/privacy'}>{L.footerLink}</a>
+        <a href={privacyHref(lang)}>{L.footerLink}</a>
       </footer>
       {!asked && <ConsentBanner lang={lang} onChoose={granted => { setAsked(true); if (granted) { initPixel(); track('ViewContent') } }} />}
     </div>

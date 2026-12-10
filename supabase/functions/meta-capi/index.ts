@@ -42,6 +42,7 @@ Deno.serve(async req => {
   const share = ask + equity > 0 ? equity / (ask + equity) : 0
   const isQualified = ask >= 500_000 && share >= 0.2
 
+  const lang = (s.source as { lang?: string } | null)?.lang === 'pt' ? 'pt' : 'es'
   const digits = String(s.phone).replace(/\D/g, '')
   const first = String(s.name ?? '').trim().toLowerCase().split(/\s+/)[0]
   const last = String(s.name ?? '').trim().toLowerCase().split(/\s+/).slice(1).join(' ')
@@ -49,7 +50,7 @@ Deno.serve(async req => {
     ph: [await sha256(digits)],
     ...(first ? { fn: [await sha256(first)] } : {}),
     ...(last ? { ln: [await sha256(last)] } : {}),
-    country: [await sha256('es')],
+    country: [await sha256(lang === 'pt' ? 'pt' : 'es')],
     external_id: [await sha256(id)],
     client_user_agent: clean(req.headers.get('user-agent'), 400),
     client_ip_address: req.headers.get('cf-connecting-ip') ?? req.headers.get('x-forwarded-for')?.split(',')[0]?.trim(),
@@ -63,7 +64,7 @@ Deno.serve(async req => {
   const stamp: Record<string, string> = {}
   const now = new Date().toISOString()
   if (!s.capi_lead_at) {
-    events.push({ ...base, event_name: 'Lead', event_id: `${id}-lead`, custom_data: { content_name: 'funnel_es', value: isQualified ? 1 : 0, currency: 'EUR', score: s.score ?? undefined, qualified: isQualified } })
+    events.push({ ...base, event_name: 'Lead', event_id: `${id}-lead`, custom_data: { content_name: `funnel_${lang}`, value: isQualified ? 1 : 0, currency: 'EUR', score: s.score ?? undefined, qualified: isQualified } })
     stamp.capi_lead_at = now
   }
   if (isQualified && !s.capi_qualified_at) {

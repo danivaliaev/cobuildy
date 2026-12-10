@@ -4,7 +4,7 @@ import { supabase, rpc } from '../lib/supabase'
 import { useAuth } from '../auth'
 import { ErrorLine, Pill, useAction, useLoad } from '../components/ui'
 import { eurFor } from '../lib/format'
-import { getLang, useT } from '../i18n'
+import { getLang, lx, useT } from '../i18n'
 import { GEO, type Project, type ProjectDeal } from '../lib/types'
 import { FirstRun } from '../components/Welcome'
 import { clearWelcome } from '../lib/carry'
@@ -15,7 +15,7 @@ const NAMES = () => [tr('Not ready', 'No está listo'), tr('Teaser-ready', 'Teas
 const STEPS = () => [tr('Teaser', 'Teaser'), tr('Outreach', 'Contacto'), tr('Data room', 'Data room')]
 const CHIPS = () => [tr('What needs my attention?', '¿Qué necesita mi atención?'), tr('What is missing?', '¿Qué falta?'), tr('Which investors fit?', '¿Qué inversores encajan?'), tr('Give me a summary', 'Dame un resumen')]
 const STATUS_ES: Record<string, string> = { draft: 'borrador', teaser_review: 'teaser en revisión', approved: 'aprobado', live: 'activo', closed_won: 'cerrado con éxito', closed_lost: 'cerrado sin éxito', discarded: 'descartado' }
-const statusText = (s: string) => (getLang() === 'es' ? STATUS_ES[s] ?? s : s.replace('_', ' '))
+const statusText = (s: string) => (getLang() === 'es' ? STATUS_ES[s] ?? s : lx(s.replace('_', ' ')))
 const eur = (n: number | null | undefined) => eurFor(n, getLang())
 
 function Assistant({ views }: { views: ProjView[] }) {

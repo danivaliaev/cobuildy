@@ -36,7 +36,7 @@ export function ReadinessPanel({ asking, fields, status, dbStage, onAsk, onSubmi
   useEffect(() => {
     if (prev.current !== null && c.filled > prev.current) {
       const s = STAGES()[cur - 1]
-      setNote(c.stage >= cur ? tr(`${s.name} complete.`, `${s.name} completo.`) : tr(`Saved. ${done(cur)} of ${stageFields(cur).length} done for your ${s.name.toLowerCase()}.`, `Guardado. ${done(cur)} de ${stageFields(cur).length} hechos para tu ${s.name.toLowerCase()}.`))
+      setNote(c.stage >= cur ? tr(`${s.name} complete.`, `${s.name} completo.`, `${s.name} completo.`) : tr(`Saved. ${done(cur)} of ${stageFields(cur).length} done for your ${s.name.toLowerCase()}.`, `Guardado. ${done(cur)} de ${stageFields(cur).length} hechos para tu ${s.name.toLowerCase()}.`, `Guardado. ${done(cur)} de ${stageFields(cur).length} concluídos para o seu ${s.name.toLowerCase()}.`))
       const t = setTimeout(() => setNote(''), 4000)
       prev.current = c.filled
       return () => clearTimeout(t)

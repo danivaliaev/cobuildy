@@ -35,15 +35,15 @@ export function BudgetCard({ strategy, lines, fields, editable, onChange, onUseT
             const inCost = cats.find(c => c.id === l.cat)?.inCost !== false
             return (
               <tr key={l.id}>
-                <td>{editable ? <select aria-label={t0(`Category of ${l.label}`, `Categoría de ${l.label}`)} value={l.cat} disabled={act.busy} onChange={e => edit(l.id, { cat: e.target.value })}>{cats.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}</select> : cats.find(c => c.id === l.cat)?.label}</td>
+                <td>{editable ? <select aria-label={t0(`Category of ${l.label}`, `Categoría de ${l.label}`, `Categoria de ${l.label}`)} value={l.cat} disabled={act.busy} onChange={e => edit(l.id, { cat: e.target.value })}>{cats.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}</select> : cats.find(c => c.id === l.cat)?.label}</td>
                 <td>{editable ? <input aria-label={t0('Line name', 'Nombre de la partida')} defaultValue={l.label} maxLength={120} disabled={act.busy} onBlur={e => { if (e.target.value.trim() && e.target.value !== l.label) edit(l.id, { label: e.target.value.trim() }) }} /> : l.label}</td>
-                <td>{editable ? <AmountInput value={l.amount} label={t0(`Amount of ${l.label}`, `Importe de ${l.label}`)} disabled={act.busy} onChange={n => edit(l.id, { amount: n ?? 0 })} /> : money(l.amount)}</td>
+                <td>{editable ? <AmountInput value={l.amount} label={t0(`Amount of ${l.label}`, `Importe de ${l.label}`, `Montante de ${l.label}`)} disabled={act.busy} onChange={n => edit(l.id, { amount: n ?? 0 })} /> : money(l.amount)}</td>
                 <td className="muted">{inCost && t.cost > 0 ? pctText(l.amount / t.cost) : '—'}</td>
                 {wip && <>
-                  <td>{editable ? <AmountInput value={l.spent ?? null} label={t0(`Spent on ${l.label}`, `Gastado en ${l.label}`)} disabled={act.busy} onChange={n => edit(l.id, { spent: n })} /> : money(l.spent)}</td>
+                  <td>{editable ? <AmountInput value={l.spent ?? null} label={t0(`Spent on ${l.label}`, `Gastado en ${l.label}`, `Gasto em ${l.label}`)} disabled={act.busy} onChange={n => edit(l.id, { spent: n })} /> : money(l.spent)}</td>
                   <td className="muted">{money(Math.max(0, l.amount - (l.spent ?? 0)))}</td></>}
                 <td className="muted small">{l.from ? (isDocId(l.from.doc) ? <button type="button" className="linkbtn" onClick={() => onOpenDoc(l.from!.doc)}>{l.from.name} · {l.from.ref}</button> : `${l.from.name} · ${l.from.ref}`) : l.edited ? t0('You', 'Tú') : ''}</td>
-                {editable && <td><button type="button" className="linkbtn" disabled={act.busy} aria-label={t0(`Remove ${l.label}`, `Quitar ${l.label}`)} onClick={() => void act.run(() => onChange(lines.filter(x => x.id !== l.id)))}>{t0('Remove', 'Quitar')}</button></td>}
+                {editable && <td><button type="button" className="linkbtn" disabled={act.busy} aria-label={t0(`Remove ${l.label}`, `Quitar ${l.label}`, `Remover ${l.label}`)} onClick={() => void act.run(() => onChange(lines.filter(x => x.id !== l.id)))}>{t0('Remove', 'Quitar')}</button></td>}
               </tr>)
           })}</tbody>
           <tfoot>
