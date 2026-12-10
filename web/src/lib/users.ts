@@ -5,7 +5,7 @@ export interface UserRow {
   name: string | null
   email: string | null
   phone: string | null
-  role: 'admin' | 'expert' | 'manager' | 'developer' | 'investor' | 'pending'
+  role: 'admin' | 'expert' | 'manager' | 'developer' | 'investor' | 'pending' | 'unconfirmed'
   company: string | null
   projects: number
   entry: string | null
@@ -13,11 +13,13 @@ export interface UserRow {
   score: number | null
   cta: boolean | null
   completed: boolean | null
+  /** The phone and name come from a funnel session matched by time and first name, not from a saved link. */
+  guessed: boolean | null
 }
 
-export type UserFilter = 'all' | 'developer' | 'investor' | 'staff' | 'pending'
+export type UserFilter = 'all' | 'developer' | 'investor' | 'staff' | 'pending' | 'unconfirmed'
 
-export const USER_FILTERS: Array<[UserFilter, string]> = [['all', 'Everyone'], ['developer', 'Developers'], ['investor', 'Investors'], ['staff', 'Staff'], ['pending', 'Not onboarded']]
+export const USER_FILTERS: Array<[UserFilter, string]> = [['all', 'Everyone'], ['developer', 'Developers'], ['investor', 'Investors'], ['staff', 'Staff'], ['unconfirmed', 'Link not opened'], ['pending', 'Onboarding not finished']]
 
 const inFilter = (r: UserRow, f: UserFilter) =>
   f === 'all' ? true : f === 'staff' ? r.role === 'admin' || r.role === 'expert' || r.role === 'manager' : r.role === f
@@ -35,7 +37,7 @@ export function filterUsers(rows: UserRow[], filter: UserFilter, query: string):
 }
 
 export function countUsers(rows: UserRow[]): Record<UserFilter, number> {
-  return { all: rows.length, developer: 0, investor: 0, staff: 0, pending: 0, ...Object.fromEntries((['developer', 'investor', 'staff', 'pending'] as const).map(f => [f, rows.filter(r => inFilter(r, f)).length])) } as Record<UserFilter, number>
+  return { all: rows.length, developer: 0, investor: 0, staff: 0, pending: 0, unconfirmed: 0, ...Object.fromEntries((['developer', 'investor', 'staff', 'pending', 'unconfirmed'] as const).map(f => [f, rows.filter(r => inFilter(r, f)).length])) } as Record<UserFilter, number>
 }
 
 /** Where the person came from, in one short line: "Meta page · es_site", or a dash for accounts that did not start in the funnel. */
@@ -43,3 +45,6 @@ export function cameFrom(r: Pick<UserRow, 'entry' | 'campaign'>, entryLabel: Rec
   if (!r.entry) return '—'
   return [entryLabel[r.entry] ?? r.entry, r.campaign && r.campaign !== '(none)' ? r.campaign : null].filter(Boolean).join(' · ')
 }
+
+/** What the Role column says. A login without a profile is described by how far the person got. */
+export const roleLabel = (r: UserRow['role']): string => (r === 'unconfirmed' ? 'link not opened' : r === 'pending' ? 'onboarding not finished' : r)

@@ -2,7 +2,11 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { supabase, errText } from '../lib/supabase'
 import { ErrorLine } from '../components/ui'
 import { hasFunnelCarry } from '../lib/carry'
+import { knownSessionId } from '../lib/funnelTrack'
 import { useT } from '../i18n'
+
+/** Tells the database which funnel session this sign-in comes from, so staff see the phone the person left even before they open the link. */
+const funnelData = (): Record<string, string> => { const id = knownSessionId(); return id ? { funnel_sid: id } : {} }
 
 export function Login() {
   const t = useT()
@@ -32,7 +36,7 @@ export function Login() {
 
   async function submit(e: FormEvent) {
     e.preventDefault(); setBusy(true); setError(null)
-    const { error: err } = await supabase.auth.signInWithOtp({ email: email.trim().toLowerCase(), options: { emailRedirectTo: back, shouldCreateUser: true } })
+    const { error: err } = await supabase.auth.signInWithOtp({ email: email.trim().toLowerCase(), options: { emailRedirectTo: back, shouldCreateUser: true, data: funnelData() } })
     setBusy(false)
     if (!err) return setSent(true)
     setError(errText(err.message))

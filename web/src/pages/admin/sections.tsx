@@ -5,7 +5,7 @@ import { useAuth } from '../../auth'
 import { eur, when } from '../../lib/format'
 import { Empty, ErrorLine, Field, Pill, useAction, useLoad } from '../../components/ui'
 import { ENTRY_LABEL, describeAnswers } from '../../lib/funnel'
-import { USER_FILTERS, cameFrom, countUsers, filterUsers, type UserFilter, type UserRow } from '../../lib/users'
+import { USER_FILTERS, cameFrom, countUsers, filterUsers, roleLabel, type UserFilter, type UserRow } from '../../lib/users'
 import { notifyChanged } from './counts'
 import { ProjectReview } from './ProjectReview'
 import { GEO, ASSET, INV_GEO, INV_ASSET, INSTRUMENT, CHANNEL, STAGE_LABEL, type InvestorReply, type Invitation, type Investor, type Project, type Role } from '../../lib/types'
@@ -261,6 +261,7 @@ type FunnelReport = {
   steps: number[]; completed: number; cta: number; registered: number
   campaigns: Array<{ entry: string; campaign: string; started: number; contacts: number; completed: number; registered: number }>
   leads: Array<{ id: string; at: string; name: string | null; phone: string | null; step: number; score: number | null; completed: boolean; cta: boolean; registered: boolean
+    email: string | null; account: 'yes' | 'pending' | 'no'; account_guess: boolean
     answers: Record<string, unknown> | null; entry: string; campaign: string }>
 }
 const FUNNEL_STEPS = ['Opened the page', 'Project type', 'Location', 'Project stage', 'GDV', 'Capital needed', 'Own equity', 'Permits', 'Left name and phone']
@@ -296,14 +297,15 @@ export function Funnel() {
         </table></div>
         <h3>Leads</h3>
         {r.leads.length === 0 ? <Empty>No leads yet.</Empty> : <div className="scrollx"><table>
-          <thead><tr><th>When</th><th>Name</th><th>Phone</th><th>Project</th><th>Score</th><th>Got to</th><th>Source</th><th>Campaign</th><th>Account</th></tr></thead>
+          <thead><tr><th>When</th><th>Name</th><th>Phone</th><th>Email</th><th>Project</th><th>Score</th><th>Got to</th><th>Source</th><th>Campaign</th><th>Account</th></tr></thead>
           <tbody>{r.leads.map(l => (
             <tr key={l.id}>
               <td>{when(l.at)}</td><td>{l.name ?? '—'}</td><td>{l.phone ? <a href={`tel:${l.phone.replace(/[^+0-9]/g, '')}`}>{l.phone}</a> : '—'}</td>
+              <td>{l.email ?? '—'}{l.email && l.account_guess && <span className="muted" title="Matched by time and first name"> ~</span>}</td>
               <td>{describeAnswers(l.answers).join(' · ') || '—'}</td>
               <td>{l.score ?? '—'}</td>
               <td>{l.cta ? 'Pressed Unlock' : l.completed ? 'Saw result' : l.step >= 8 ? 'Left contacts' : `Question ${l.step}`}</td>
-              <td>{ENTRY_LABEL[l.entry] ?? l.entry}</td><td>{l.campaign}</td><td>{l.registered ? <Pill tone="good">yes</Pill> : <Pill>no</Pill>}</td>
+              <td>{ENTRY_LABEL[l.entry] ?? l.entry}</td><td>{l.campaign}</td><td>{l.account === 'yes' ? <Pill tone="good">yes</Pill> : l.account === 'pending' ? <Pill tone="warn">not finished</Pill> : <Pill>no</Pill>}</td>
             </tr>))}</tbody>
         </table></div>}
       </>)}
@@ -319,7 +321,7 @@ export function Users() {
   const rows = list.data ?? []
   const shown = filterUsers(rows, filter, q)
   const counts = countUsers(rows)
-  const tone = (r: UserRow['role']) => (r === 'developer' ? 'plan' : r === 'investor' ? 'good' : r === 'pending' ? 'warn' : undefined)
+  const tone = (r: UserRow['role']) => (r === 'developer' ? 'plan' : r === 'investor' ? 'good' : r === 'pending' || r === 'unconfirmed' ? 'warn' : undefined)
   return (
     <section className="adm-card">
       <div className="row">
@@ -333,8 +335,8 @@ export function Users() {
         <tbody>{shown.map(r => (
           <tr key={r.id}>
             <td>{when(r.created_at)}</td><td>{r.name ?? '—'}</td><td>{r.email ?? '—'}</td>
-            <td>{r.phone ? <a href={`tel:${r.phone.replace(/[^+0-9]/g, '')}`}>{r.phone}</a> : '—'}</td>
-            <td><Pill tone={tone(r.role)}>{r.role === 'pending' ? 'not onboarded' : r.role}</Pill></td>
+            <td>{r.phone ? <><a href={`tel:${r.phone.replace(/[^+0-9]/g, '')}`}>{r.phone}</a>{r.guessed && <span className="muted" title="Matched to the funnel session by time and first name"> ~</span>}</> : '—'}</td>
+            <td><Pill tone={tone(r.role)}>{roleLabel(r.role)}</Pill></td>
             <td>{r.company ?? '—'}</td><td>{r.projects}</td>
             <td>{cameFrom(r, ENTRY_LABEL)}</td>
             <td>{r.entry ? `${r.cta ? 'Pressed Unlock' : r.completed ? 'Saw result' : 'Left contacts'}${r.score != null ? ` · ${r.score}` : ''}` : '—'}</td>
