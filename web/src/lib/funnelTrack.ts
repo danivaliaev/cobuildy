@@ -12,6 +12,10 @@ export function sessionId(): string {
   try { localStorage.setItem(KEY, id) } catch { /* ignore */ }
   return id
 }
+/** The id of this browser's funnel session if there is one; never makes a new one. */
+export function knownSessionId(): string | null {
+  try { const v = localStorage.getItem(KEY); return v && /^[0-9a-f-]{36}$/.test(v) ? v : null } catch { return null }
+}
 /** A fresh id for the next visit once the visitor has registered with this one. */
 export function forgetSession(): void { try { localStorage.removeItem(KEY) } catch { /* ignore */ } }
 
