@@ -9,6 +9,7 @@ import { Link } from 'react-router-dom'
 import { USER_FILTERS, cameFrom, countUsers, filterUsers, projectsLink, roleLabel, type UserFilter, type UserRow } from '../../lib/users'
 import { notifyChanged } from './counts'
 import { ProjectReview } from './ProjectReview'
+import { LeadCard } from './LeadCard'
 import { GEO, ASSET, INV_GEO, INV_ASSET, INSTRUMENT, CHANNEL, STAGE_LABEL, type InvestorReply, type Invitation, type Investor, type Project, type Role } from '../../lib/types'
 
 
@@ -271,6 +272,7 @@ const pct = (n: number, of: number) => (of > 0 ? `${Math.round((100 * n) / of)}%
 export function Funnel() {
   const [days, setDays] = useState(30)
   const [entry, setEntry] = useState('')
+  const [openLead, setOpenLead] = useState<string | null>(null)
   const rep = useLoad(() => rpc<FunnelReport>('admin_funnel_report', { p_days: days, p_entry: entry || null }), [days, entry])
   const r = rep.data
   const opened = r?.steps[0] ?? 0
@@ -300,14 +302,17 @@ export function Funnel() {
         {r.leads.length === 0 ? <Empty>No leads yet.</Empty> : <div className="scrollx"><table>
           <thead><tr><th>When</th><th>Name</th><th>Phone</th><th>Email</th><th>Project</th><th>Score</th><th>Got to</th><th>Source</th><th>Campaign</th><th>Account</th></tr></thead>
           <tbody>{r.leads.map(l => (
-            <tr key={l.id}>
-              <td>{when(l.at)}</td><td>{l.name ?? '—'}</td><td>{l.phone ? <a href={`tel:${l.phone.replace(/[^+0-9]/g, '')}`}>{l.phone}</a> : '—'}</td>
+            <Fragment key={l.id}>
+            <tr>
+              <td>{when(l.at)}</td><td><button type="button" className="linkbtn" aria-expanded={openLead === l.id} onClick={() => setOpenLead(openLead === l.id ? null : l.id)}>{l.name ?? 'Open'}</button></td><td>{l.phone ? <a href={`tel:${l.phone.replace(/[^+0-9]/g, '')}`}>{l.phone}</a> : '—'}</td>
               <td>{l.email ?? '—'}{l.email && l.account_guess && <span className="muted" title="Matched by time and first name"> ~</span>}</td>
               <td>{describeAnswers(l.answers).join(' · ') || '—'}</td>
               <td>{l.score ?? '—'}</td>
               <td>{l.cta ? 'Pressed Unlock' : l.completed ? 'Saw result' : l.step >= 8 ? 'Left contacts' : `Question ${l.step}`}</td>
               <td>{ENTRY_LABEL[l.entry] ?? l.entry}</td><td>{l.campaign}</td><td>{l.account === 'yes' ? <Pill tone="good">yes</Pill> : l.account === 'pending' ? <Pill tone="warn">not finished</Pill> : <Pill>no</Pill>}</td>
-            </tr>))}</tbody>
+            </tr>
+            {openLead === l.id && <tr><td colSpan={10}><LeadCard id={l.id} onClose={() => setOpenLead(null)} /></td></tr>}
+            </Fragment>))}</tbody>
         </table></div>}
       </>)}
     </section>
@@ -318,6 +323,7 @@ export function Funnel() {
 export function Users() {
   const [filter, setFilter] = useState<UserFilter>('all')
   const [q, setQ] = useState('')
+  const [openLead, setOpenLead] = useState<string | null>(null)
   const list = useLoad(() => rpc<UserRow[]>('admin_users'), [])
   // Which projects belong to whom, so that a project count can open the project.
   const owned = useLoad(async () => {
@@ -342,14 +348,17 @@ export function Users() {
       {list.data && (shown.length === 0 ? <Empty>No users match.</Empty> : <div className="scrollx"><table>
         <thead><tr><th>Registered</th><th>Name</th><th>Email</th><th>Phone</th><th>Role</th><th>Company</th><th>Projects</th><th>Came from</th><th>Funnel</th></tr></thead>
         <tbody>{shown.map(r => (
-          <tr key={r.id}>
+          <Fragment key={r.id}>
+          <tr>
             <td>{when(r.created_at)}</td><td>{r.name ?? '—'}</td><td>{r.email ?? '—'}</td>
             <td>{r.phone ? <><a href={`tel:${r.phone.replace(/[^+0-9]/g, '')}`}>{r.phone}</a>{r.guessed && <span className="muted" title="Matched to the funnel session by time and first name"> ~</span>}</> : '—'}</td>
             <td><Pill tone={tone(r.role)}>{roleLabel(r.role)}</Pill></td>
             <td>{r.company ?? '—'}</td><td>{r.projects > 0 ? <Link to={projectsLink(r.id, owned.data?.[r.id] ?? [])} title="Open the project">{r.projects}</Link> : r.projects}</td>
             <td>{cameFrom(r, ENTRY_LABEL)}</td>
-            <td>{r.entry ? `${r.cta ? 'Pressed Unlock' : r.completed ? 'Saw result' : 'Left contacts'}${r.score != null ? ` · ${r.score}` : ''}` : '—'}</td>
-          </tr>))}</tbody>
+            <td>{r.entry && r.session_id ? <button type="button" className="linkbtn" aria-expanded={openLead === r.session_id} onClick={() => setOpenLead(openLead === r.session_id ? null : r.session_id)}>{`${r.cta ? 'Pressed Unlock' : r.completed ? 'Saw result' : 'Left contacts'}${r.score != null ? ` · ${r.score}` : ''}`}</button> : '—'}</td>
+          </tr>
+          {openLead && openLead === r.session_id && <tr><td colSpan={9}><LeadCard id={openLead} onClose={() => setOpenLead(null)} /></td></tr>}
+          </Fragment>))}</tbody>
       </table></div>)}
     </section>
   )

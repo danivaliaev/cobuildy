@@ -13,6 +13,8 @@ export interface UserRow {
   score: number | null
   cta: boolean | null
   completed: boolean | null
+  /** The funnel session behind the phone and answers; opens the lead card. */
+  session_id: string | null
   /** The phone and name come from a funnel session matched by time and first name, not from a saved link. */
   guessed: boolean | null
 }
