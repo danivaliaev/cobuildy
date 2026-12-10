@@ -48,3 +48,10 @@ export function cameFrom(r: Pick<UserRow, 'entry' | 'campaign'>, entryLabel: Rec
 
 /** What the Role column says. A login without a profile is described by how far the person got. */
 export const roleLabel = (r: UserRow['role']): string => (r === 'unconfirmed' ? 'link not opened' : r === 'pending' ? 'onboarding not finished' : r)
+
+/** Where the project count of a user leads: the project itself when there is one, otherwise the list filtered to that developer. */
+export function projectsLink(userId: string, projectIds: string[]): string {
+  const q = new URLSearchParams({ owner: userId })
+  if (projectIds.length === 1) q.set('open', projectIds[0])
+  return `/admin/projects?${q.toString()}`
+}
