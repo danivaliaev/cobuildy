@@ -12,7 +12,7 @@ import { needsProfile, kindLabel, countryName } from '../lib/investorKinds'
 import { ASSET, GEO, INSTRUMENT, LICENSE, STAGE_LABEL, type DealMessage, type DealStage, type Investor as Inv, type Teaser } from '../lib/types'
 import { FIELDS, FK, SECS, clarity, columnsFor, evalTeaser, fmt, hydrate, unlocks, type Fit, type MKey, type Mandate } from '../lib/mandate'
 
-const kycText = (s: string | null) => (getLang() === 'es' ? ({ passed: 'superada', failed: 'fallida', pending: 'pendiente', none: 'pendiente' } as Record<string, string>)[s ?? ''] ?? s : s)
+const kycText = (s: string | null) => (getLang() === 'es' ? ({ passed: 'superada', failed: 'fallida', pending: 'pendiente', none: 'pendiente' } as Record<string, string>)[s ?? ''] ?? s : getLang() === 'pt' ? ({ passed: 'aprovada', failed: 'reprovada', pending: 'pendente', none: 'pendente' } as Record<string, string>)[s ?? ''] ?? s : s)
 type Tab = 'feed' | 'deal' | 'pipe' | 'mandate'
 interface DealDoc { deal_id: string; doc_id: string; kind: string; title: string; file_name: string | null; size_bytes: number | null; storage_path: string | null }
 
@@ -93,7 +93,7 @@ function Review({ f, inv, docs, msgs, busy, go, reloadInv }: { f: Fit; inv: Inv;
   const concerns = f.c.filter(c => c.r === 'fail').map(c => c.d.toLowerCase())
   const read = [
     strengths.length ? `${t0('Strengths', 'Puntos fuertes')}: ${strengths.join('; ')}.` : '',
-    t0(`Sponsor: ${t.sponsor_years ?? '—'} years on the market, ${t.sponsor_delivered ?? 0} projects delivered, ${t.sponsor_checks ?? 0} of 4 checks passed.`, `Promotor: ${t.sponsor_years ?? '—'} años en el mercado, ${t.sponsor_delivered ?? 0} proyectos entregados, ${t.sponsor_checks ?? 0} de 4 verificaciones superadas.`),
+    t0(`Sponsor: ${t.sponsor_years ?? '—'} years on the market, ${t.sponsor_delivered ?? 0} projects delivered, ${t.sponsor_checks ?? 0} of 4 checks passed.`, `Promotor: ${t.sponsor_years ?? '—'} años en el mercado, ${t.sponsor_delivered ?? 0} proyectos entregados, ${t.sponsor_checks ?? 0} de 4 verificaciones superadas.`, `Promotor: ${t.sponsor_years ?? '—'} anos no mercado, ${t.sponsor_delivered ?? 0} projetos concluídos, ${t.sponsor_checks ?? 0} de 4 verificações superadas.`),
     concerns.length ? `${t0('Concerns', 'Reservas')}: ${concerns.join('; ')}.` : t0('Nothing in the teaser goes against your mandate.', 'Nada en el teaser va en contra de tu mandato.'),
     t.margin != null && t.margin < 0.1 ? t0('The developer margin on cost is thin, so ask how costs are fixed.', 'El margen del promotor sobre coste es estrecho: pregunta cómo se fijan los costes.') : '',
   ].filter(Boolean)
@@ -149,7 +149,7 @@ function Review({ f, inv, docs, msgs, busy, go, reloadInv }: { f: Fit; inv: Inv;
         <div className="row"><h3>{t0('Sponsor', 'Promotor')}</h3><span className="sp" /><span className="mono">{room ? t0('Identity revealed under the NDA', 'Identidad revelada bajo NDA') : t0('Anonymous until the NDA', 'Anónimo hasta el NDA')}</span></div>
         <div className="kv">
           <div><span>{t0('Years on the market', 'Años en el mercado')}</span><span>{t.sponsor_years ?? '—'}</span></div><div><span>{t0('Projects delivered', 'Proyectos entregados')}</span><span>{t.sponsor_delivered ?? 0}</span></div>
-          <div><span>{t0('Volume delivered', 'Volumen entregado')}</span><span>{getLang() === 'es' ? `${t.sponsor_volume_m ?? 0} M€` : `€${t.sponsor_volume_m ?? 0}M`}</span></div><div><span>{t0('Verified by Cobuildy', 'Verificado por Cobuildy')}</span><span>{t.sponsor_checks ?? 0} {t0('of', 'de')} 4</span></div>
+          <div><span>{t0('Volume delivered', 'Volumen entregado')}</span><span>{getLang() !== 'en' ? `${t.sponsor_volume_m ?? 0} M€` : `€${t.sponsor_volume_m ?? 0}M`}</span></div><div><span>{t0('Verified by Cobuildy', 'Verificado por Cobuildy')}</span><span>{t.sponsor_checks ?? 0} {t0('of', 'de')} 4</span></div>
         </div>
       </section>
 
@@ -246,7 +246,7 @@ function MandateTab({ m, fits, onAsk }: { m: Mandate; fits: Fit[]; onAsk: (k: MK
                   <span className={`pic ${st === 'filled' ? 'f' : st === 'unknown' ? 'u' : ''}`} aria-hidden="true">{st === 'filled' ? '✓' : st === 'unknown' ? '!' : ''}</span>
                   <span className="plab">{f.l}</span>
                   <span className="pval">{v ? v : <span className="muted">{st === 'unknown' ? t0('Not sure yet', 'Aún no lo sé') : t0('Not answered', 'Sin responder')}</span>}
-                    {un[f.k] ? <span className="pgap">{t0(`Relaxing this adds ${un[f.k]} project${un[f.k] === 1 ? '' : 's'}`, `Flexibilizarlo suma ${un[f.k]} proyecto${un[f.k] === 1 ? '' : 's'}`)}</span> : null}</span>
+                    {un[f.k] ? <span className="pgap">{t0(`Relaxing this adds ${un[f.k]} project${un[f.k] === 1 ? '' : 's'}`, `Flexibilizarlo suma ${un[f.k]} proyecto${un[f.k] === 1 ? '' : 's'}`, `Flexibilizar acrescenta ${un[f.k]} ${un[f.k] === 1 ? 'projeto' : 'projetos'}`)}</span> : null}</span>
                   {st === 'na' ? <span /> : <span className="pact"><button className="chipbtn" type="button" onClick={() => onAsk(f.k)}>{st === 'filled' ? t0('Change', 'Cambiar') : t0('Answer', 'Responder')}</button></span>}
                 </div>
               )
@@ -291,8 +291,8 @@ function Status({ m, inv, fits, props, onOpen, onDismiss, onAsk, reloadInv }: {
 
       <div className="blk">
         <span className="mono">{t0('Sharpen your mandate', 'Afina tu mandato')}</span>
-        {hints.map(([k, n]) => <button key={k} type="button" className="item" onClick={() => onAsk(k)}><b>{t0('Relax', 'Flexibiliza')} “{FK[k].l}” <Pill tone="plan">+{n}</Pill></b><span className="muted">{t0(`${n} project${n === 1 ? ' misses' : 's miss'} only on this criterion.`, `${n} proyecto${n === 1 ? ' falla' : 's fallan'} solo en este criterio.`)}</span></button>)}
-        {open > 0 ? <span className="muted">{t0(`${open} open ${open === 1 ? 'criterion' : 'criteria'}. Open criteria never exclude a project.`, `${open} ${open === 1 ? 'criterio abierto' : 'criterios abiertos'}. Un criterio abierto nunca excluye un proyecto.`)}</span> : !hints.length && <span className="muted">{t0('Nothing to sharpen right now.', 'Nada que afinar ahora mismo.')}</span>}
+        {hints.map(([k, n]) => <button key={k} type="button" className="item" onClick={() => onAsk(k)}><b>{t0('Relax', 'Flexibiliza')} “{FK[k].l}” <Pill tone="plan">+{n}</Pill></b><span className="muted">{t0(`${n} project${n === 1 ? ' misses' : 's miss'} only on this criterion.`, `${n} proyecto${n === 1 ? ' falla' : 's fallan'} solo en este criterio.`, `${n} ${n === 1 ? 'projeto falha' : 'projetos falham'} apenas neste critério.`)}</span></button>)}
+        {open > 0 ? <span className="muted">{t0(`${open} open ${open === 1 ? 'criterion' : 'criteria'}. Open criteria never exclude a project.`, `${open} ${open === 1 ? 'criterio abierto' : 'criterios abiertos'}. Un criterio abierto nunca excluye un proyecto.`, `${open} ${open === 1 ? 'critério em aberto' : 'critérios em aberto'}. Um critério em aberto nunca exclui um projeto.`)}</span> : !hints.length && <span className="muted">{t0('Nothing to sharpen right now.', 'Nada que afinar ahora mismo.')}</span>}
       </div>
 
       <div className="blk">
@@ -345,16 +345,16 @@ function Workspace({ inv, reload }: { inv: Inv; reload: () => void | Promise<voi
 
   const props: Prop[] = fits.flatMap<Prop>(f => {
     const t = f.t; const o: Prop[] = []
-    if (t.stage === 'sent' && f.bucket === 'match' && f.fit >= 80) o.push({ id: `rv:${t.deal_id}`, deal: t.deal_id, h: t0(`Review ${t.project_code} · ${title(t)}`, `Revisa ${t.project_code} · ${title(t)}`), d: t0(`Fit ${f.fit}% and nothing outside your mandate.`, `Encaje del ${f.fit} % y nada fuera de tu mandato.`) })
-    if (t.stage === 'nda_sent' && !t.nda_inv_signed) o.push({ id: `nda:${t.deal_id}`, deal: t.deal_id, h: t0(`Sign the NDA for ${t.project_code}`, `Firma el NDA de ${t.project_code}`), d: t0('Opens the data room. Needs your declaration and identity check.', 'Abre el data room. Requiere tu declaración y la verificación de identidad.') })
-    if (t.stage === 'shared') o.push({ id: `qa:${t.deal_id}`, deal: t.deal_id, h: t0(`Documents shared for ${t.project_code}`, `Documentos compartidos de ${t.project_code}`), d: t0('Read them and send your questions to the sponsor.', 'Léelos y envía tus preguntas al promotor.') })
-    if (t.stage === 'answered') o.push({ id: `ts:${t.deal_id}`, deal: t.deal_id, h: t0(`Request a term sheet discussion for ${t.project_code}`, `Solicita hablar del term sheet de ${t.project_code}`), d: t0('The sponsor answered. I recommend a call.', 'El promotor ha respondido. Recomiendo una llamada.') })
+    if (t.stage === 'sent' && f.bucket === 'match' && f.fit >= 80) o.push({ id: `rv:${t.deal_id}`, deal: t.deal_id, h: t0(`Review ${t.project_code} · ${title(t)}`, `Revisa ${t.project_code} · ${title(t)}`, `Rever ${t.project_code} · ${title(t)}`), d: t0(`Fit ${f.fit}% and nothing outside your mandate.`, `Encaje del ${f.fit} % y nada fuera de tu mandato.`, `Ajuste de ${f.fit} % e nada fora do seu mandato.`) })
+    if (t.stage === 'nda_sent' && !t.nda_inv_signed) o.push({ id: `nda:${t.deal_id}`, deal: t.deal_id, h: t0(`Sign the NDA for ${t.project_code}`, `Firma el NDA de ${t.project_code}`, `Assinar o NDA de ${t.project_code}`), d: t0('Opens the data room. Needs your declaration and identity check.', 'Abre el data room. Requiere tu declaración y la verificación de identidad.') })
+    if (t.stage === 'shared') o.push({ id: `qa:${t.deal_id}`, deal: t.deal_id, h: t0(`Documents shared for ${t.project_code}`, `Documentos compartidos de ${t.project_code}`, `Documentos partilhados de ${t.project_code}`), d: t0('Read them and send your questions to the sponsor.', 'Léelos y envía tus preguntas al promotor.') })
+    if (t.stage === 'answered') o.push({ id: `ts:${t.deal_id}`, deal: t.deal_id, h: t0(`Request a term sheet discussion for ${t.project_code}`, `Solicita hablar del term sheet de ${t.project_code}`, `Pedir uma discussão de term sheet para ${t.project_code}`), d: t0('The sponsor answered. I recommend a call.', 'El promotor ha respondido. Recomiendo una llamada.') })
     return o
   }).filter(x => !dismissed.includes(x.id)).slice(0, 4)
 
   const live = fits.filter(f => active(f.t))
   const kpi: Array<[number, string, string]> = [
-    [live.filter(f => f.bucket === 'match').length, t0('Matching', 'Coinciden'), t0(`of ${live.length} sent to you`, `de ${live.length} enviados`)], [live.filter(f => f.t.stage === 'sent').length, t0('New', 'Nuevos'), t0('not reviewed', 'sin revisar')],
+    [live.filter(f => f.bucket === 'match').length, t0('Matching', 'Coinciden'), t0(`of ${live.length} sent to you`, `de ${live.length} enviados`, `de ${live.length} enviados a si`)], [live.filter(f => f.t.stage === 'sent').length, t0('New', 'Nuevos'), t0('not reviewed', 'sin revisar')],
     [live.filter(f => ['interested', 'nda_sent', 'room', 'shared', 'qa', 'answered'].includes(f.t.stage)).length, t0('In diligence', 'En diligencia'), ''], [live.filter(f => ['ts', 'call'].includes(f.t.stage)).length, t0('Decision', 'Decisión'), t0('term sheet talk', 'term sheet')], [props.length, t0('Awaiting you', 'Esperan tu respuesta'), t0('agent proposals', 'propuestas del agente')],
   ]
   const sets = {

@@ -1,6 +1,6 @@
 import { kindType } from './investorKinds'
 import { eurFor, pct as pct0 } from './format'
-import { getLang, tr } from '../i18n'
+import { getLang, lx, tr } from '../i18n'
 import { ASSET, GEO, INV_ASSET, INV_GEO, geoCovers, INSTRUMENT, type Investor, type Teaser } from './types'
 
 /** The guided investor mandate: 12 questions in 5 sections, ported from the prototype.
@@ -17,7 +17,7 @@ export interface Chip { l: string; v?: unknown; u?: boolean }
 export interface MField { k: MKey; s: string; l: string; w: number; multi?: boolean; q: string; chips: (m: Mandate) => Chip[] }
 
 const eur = (n: number | null | undefined) => eurFor(n, getLang())
-const pct = (n: number | null | undefined) => (getLang() === 'es' ? (n == null ? '—' : `${Math.round(n * 100)} %`) : pct0(n))
+const pct = (n: number | null | undefined) => (getLang() !== 'en' ? (n == null ? '—' : `${Math.round(n * 100)} %`) : pct0(n))
 const NOPREF: Chip = { l: 'No preference', v: null }
 const NS: Chip = { l: 'Not sure yet', u: true }
 const geoChips = (): Chip[] => Object.entries(INV_GEO).map(([v, l]) => ({ l, v }))
@@ -29,7 +29,7 @@ const ES_L: Record<string, string> = {
   '3+ projects delivered': '3+ proyectos entregados', '5+ projects delivered': '5+ proyectos entregados', '15% or more': '15 % o más', '20% or more': '20 % o más', '25% or more': '25 % o más', '30% or more': '30 % o más', '50% or more': '50 % o más',
 }
 /** Chip text in the language on screen. */
-export const chipText = (l: string) => (getLang() === 'es' ? ES_L[l] ?? l : l)
+export const chipText = (l: string) => lx(l, ES_L[l])
 const ES_FIELD: Record<string, [string, string]> = {
   type: ['Tipo de inversor', '¿Inviertes como inversor privado o family office, o como prestamista institucional o fondo?'],
   geo: ['Zonas', '¿En qué zonas inviertes? Elige todas las que apliquen.'], asset: ['Tipos de activo', '¿Qué tipos de activo?'], ins: ['Instrumentos', '¿Qué instrumentos financias?'],
@@ -40,7 +40,7 @@ const ES_FIELD: Record<string, [string, string]> = {
 }
 const RAW_SECS: Array<[string, string]> = [['profile', 'You'], ['where', 'What you invest in'], ['size', 'Size and stage'], ['risk', 'Risk and return'], ['sponsor', 'Sponsor and deal quality']]
 const ES_SEC: Record<string, string> = { profile: 'Tú', where: 'En qué inviertes', size: 'Tamaño y fase', risk: 'Riesgo y rentabilidad', sponsor: 'Promotor y calidad de la operación' }
-export const SECS: Array<[string, string]> = RAW_SECS.map(([id, en]) => Object.defineProperty([id, en] as [string, string], 1, { enumerable: true, get: () => (getLang() === 'es' ? ES_SEC[id] : en) }))
+export const SECS: Array<[string, string]> = RAW_SECS.map(([id, en]) => Object.defineProperty([id, en] as [string, string], 1, { enumerable: true, get: () => (getLang() === 'es' ? ES_SEC[id] : lx(en)) }))
 const RAW_FIELDS: MField[] = [
   { k: 'type', s: 'profile', l: 'Investor type', w: 1, q: 'Do you invest as a private investor or family office, or as an institutional lender or fund?', chips: () => [{ l: 'Private investor / family office', v: 'priv' }, { l: 'Institutional lender / fund', v: 'inst' }] },
   { k: 'geo', s: 'where', l: 'Regions', w: 2, multi: true, q: 'Which regions do you invest in? Pick all that apply.', chips: () => geoChips() },
@@ -60,7 +60,7 @@ const RAW_FIELDS: MField[] = [
   { k: 'pre', s: 'sponsor', l: 'Minimum pre-sales', w: 1, q: 'What share of units should be pre-sold on residential projects?', chips: () => [{ l: '30% or more', v: 0.3 }, { l: '50% or more', v: 0.5 }, NOPREF, NS] },
 ]
 export const FIELDS: MField[] = RAW_FIELDS.map(f => Object.defineProperties({ ...f }, {
-  l: { enumerable: true, get: () => (getLang() === 'es' ? ES_FIELD[f.k][0] : f.l) }, q: { enumerable: true, get: () => (getLang() === 'es' ? ES_FIELD[f.k][1] : f.q) },
+  l: { enumerable: true, get: () => (getLang() === 'es' ? ES_FIELD[f.k][0] : lx(f.l)) }, q: { enumerable: true, get: () => (getLang() === 'es' ? ES_FIELD[f.k][1] : lx(f.q)) },
   chips: { enumerable: true, value: (m: Mandate) => f.chips(m).map(c => ({ ...c, l: chipText(c.l) })) },
 }))
 export const FK = Object.fromEntries(FIELDS.map(f => [f.k, f])) as Record<MKey, MField>
@@ -171,14 +171,14 @@ export function fmt(m: Mandate, k: MKey): string {
     case 'geo': return v.geo ? v.geo.map(g => INV_GEO[g] ?? g).join(', ') : NP
     case 'asset': return v.asset ? v.asset.map(a => INV_ASSET[a] ?? a).join(', ') : NP
     case 'ins': return v.ins ? v.ins.map(i => INSTRUMENT[i]).join(', ') : NP
-    case 'tk': return v.tk ? (v.tk.hi >= 1e9 ? tr(`${eur(v.tk.lo)} and above`, `${eur(v.tk.lo)} o más`) : tr(`${eur(v.tk.lo)} to ${eur(v.tk.hi)}`, `de ${eur(v.tk.lo)} a ${eur(v.tk.hi)}`)) : NP
+    case 'tk': return v.tk ? (v.tk.hi >= 1e9 ? tr(`${eur(v.tk.lo)} and above`, `${eur(v.tk.lo)} o más`, `${eur(v.tk.lo)} ou mais`) : tr(`${eur(v.tk.lo)} to ${eur(v.tk.hi)}`, `de ${eur(v.tk.lo)} a ${eur(v.tk.hi)}`, `de ${eur(v.tk.lo)} a ${eur(v.tk.hi)}`)) : NP
     case 'stage': return chipText(v.stage === 2 ? 'Permit granted only' : v.stage === 1 ? 'Permit submitted or better' : 'Any stage')
-    case 'ltc': return v.ltc == null ? NP : tr(`Up to ${pct(v.ltc)}`, `Hasta el ${pct(v.ltc)}`)
-    case 'ret': return v.ret == null ? NP : tr(`${v.ret}% or more`, `${v.ret} % o más`)
-    case 'term': return v.term == null ? NP : tr(`Up to ${v.term} months`, `Hasta ${v.term} meses`)
-    case 'track': return v.track == null ? NP : tr(`${v.track}+ projects delivered`, `${v.track}+ proyectos entregados`)
-    case 'margin': return v.margin == null ? NP : tr(`${pct(v.margin)} or more`, `${pct(v.margin)} o más`)
-    case 'pre': return v.pre == null ? NP : tr(`${pct(v.pre)} or more`, `${pct(v.pre)} o más`)
+    case 'ltc': return v.ltc == null ? NP : tr(`Up to ${pct(v.ltc)}`, `Hasta el ${pct(v.ltc)}`, `Até ${pct(v.ltc)}`)
+    case 'ret': return v.ret == null ? NP : tr(`${v.ret}% or more`, `${v.ret} % o más`, `${v.ret} % ou mais`)
+    case 'term': return v.term == null ? NP : tr(`Up to ${v.term} months`, `Hasta ${v.term} meses`, `Até ${v.term} meses`)
+    case 'track': return v.track == null ? NP : tr(`${v.track}+ projects delivered`, `${v.track}+ proyectos entregados`, `${v.track}+ projetos concluídos`)
+    case 'margin': return v.margin == null ? NP : tr(`${pct(v.margin)} or more`, `${pct(v.margin)} o más`, `${pct(v.margin)} ou mais`)
+    case 'pre': return v.pre == null ? NP : tr(`${pct(v.pre)} or more`, `${pct(v.pre)} o más`, `${pct(v.pre)} ou mais`)
   }
 }
 
@@ -209,15 +209,15 @@ export function crit(m: Mandate, t: Teaser): Crit[] {
   }
   const debt = t.instrument.some(i => i !== 'equity')
   const ltc = t.ask_eur != null && t.cost_eur ? t.ask_eur / t.cost_eur : null
-  chk('geo', true, t.geo, () => geoCovers(v.geo!, t.geo!), tr(`${name(t.geo, GEO)} is in your regions`, `${name(t.geo, GEO)} está en tus zonas`), tr(`${name(t.geo, GEO)} is outside your regions`, `${name(t.geo, GEO)} está fuera de tus zonas`))
-  chk('asset', true, t.asset, () => v.asset!.includes(t.asset!), tr(`${name(t.asset, ASSET)} matches your asset types`, `${name(t.asset, ASSET)} coincide con tus tipos de activo`), tr(`${name(t.asset, ASSET)} is not in your asset types`, `${name(t.asset, ASSET)} no está en tus tipos de activo`))
-  chk('ins', true, t.instrument.length ? t.instrument : null, () => t.instrument.some(i => v.ins!.includes(i)), tr(`${t.instrument.map(i => INSTRUMENT[i]).join(' / ')} is an instrument you write`, `${t.instrument.map(i => INSTRUMENT[i]).join(' / ')} es un instrumento que financias`), tr(`Offers ${t.instrument.map(i => INSTRUMENT[i]?.toLowerCase()).join(' / ')}`, `Ofrece ${t.instrument.map(i => INSTRUMENT[i]?.toLowerCase()).join(' / ')}`))
-  chk('tk', true, t.ask_eur, () => t.ask_eur! >= v.tk!.lo && t.ask_eur! <= v.tk!.hi, tr(`Ask ${eur(t.ask_eur)} is in your ${fmt(m, 'tk')} range`, `La petición de ${eur(t.ask_eur)} está en tu rango (${fmt(m, 'tk')})`), tr(`Ask ${eur(t.ask_eur)} is outside ${fmt(m, 'tk')}`, `La petición de ${eur(t.ask_eur)} queda fuera (${fmt(m, 'tk')})`))
-  chk('stage', true, rank(t.license), () => rank(t.license)! >= v.stage!, LICN()[rank(t.license) ?? 0], tr(`${LICN()[rank(t.license) ?? 0]}; you need ${LICMIN()[v.stage ?? 0]}`, `${LICN()[rank(t.license) ?? 0]}; necesitas ${LICMIN()[v.stage ?? 0]}`))
-  chk('ltc', false, ltc, () => ltc! <= v.ltc!, tr(`LTC ${pct(ltc)} is within your ${pct(v.ltc)} cap`, `El LTC ${pct(ltc)} está dentro de tu tope del ${pct(v.ltc)}`), tr(`LTC ${pct(ltc)} is above your ${pct(v.ltc)} cap`, `El LTC ${pct(ltc)} supera tu tope del ${pct(v.ltc)}`), debt)
-  chk('track', false, t.sponsor_delivered, () => t.sponsor_delivered! >= v.track!, tr(`Sponsor delivered ${t.sponsor_delivered} projects`, `El promotor ha entregado ${t.sponsor_delivered} proyectos`), tr(`Sponsor delivered ${t.sponsor_delivered}, you need ${v.track}+`, `El promotor ha entregado ${t.sponsor_delivered}; exiges ${v.track}+`))
-  chk('margin', false, t.margin, () => t.margin! >= v.margin!, tr(`Developer margin ${pct(t.margin)}`, `Margen del promotor ${pct(t.margin)}`), tr(`Developer margin ${pct(t.margin)} is below ${pct(v.margin)}`, `El margen del promotor, ${pct(t.margin)}, es inferior al ${pct(v.margin)}`))
-  chk('pre', false, t.presales, () => t.presales! >= v.pre!, tr(`Pre-sales ${pct(t.presales)}`, `Preventas ${pct(t.presales)}`), tr(`Pre-sales ${pct(t.presales)} are below ${pct(v.pre)}`, `Las preventas, ${pct(t.presales)}, son inferiores al ${pct(v.pre)}`))
+  chk('geo', true, t.geo, () => geoCovers(v.geo!, t.geo!), tr(`${name(t.geo, GEO)} is in your regions`, `${name(t.geo, GEO)} está en tus zonas`, `${name(t.geo, GEO)} está nas suas zonas`), tr(`${name(t.geo, GEO)} is outside your regions`, `${name(t.geo, GEO)} está fuera de tus zonas`, `${name(t.geo, GEO)} está fora das suas zonas`))
+  chk('asset', true, t.asset, () => v.asset!.includes(t.asset!), tr(`${name(t.asset, ASSET)} matches your asset types`, `${name(t.asset, ASSET)} coincide con tus tipos de activo`, `${name(t.asset, ASSET)} corresponde aos seus tipos de ativo`), tr(`${name(t.asset, ASSET)} is not in your asset types`, `${name(t.asset, ASSET)} no está en tus tipos de activo`, `${name(t.asset, ASSET)} não está nos seus tipos de ativo`))
+  chk('ins', true, t.instrument.length ? t.instrument : null, () => t.instrument.some(i => v.ins!.includes(i)), tr(`${t.instrument.map(i => INSTRUMENT[i]).join(' / ')} is an instrument you write`, `${t.instrument.map(i => INSTRUMENT[i]).join(' / ')} es un instrumento que financias`, `${t.instrument.map(i => INSTRUMENT[i]).join(' / ')} é um instrumento que financia`), tr(`Offers ${t.instrument.map(i => INSTRUMENT[i]?.toLowerCase()).join(' / ')}`, `Ofrece ${t.instrument.map(i => INSTRUMENT[i]?.toLowerCase()).join(' / ')}`, `Oferece ${t.instrument.map(i => INSTRUMENT[i]?.toLowerCase()).join(' / ')}`))
+  chk('tk', true, t.ask_eur, () => t.ask_eur! >= v.tk!.lo && t.ask_eur! <= v.tk!.hi, tr(`Ask ${eur(t.ask_eur)} is in your ${fmt(m, 'tk')} range`, `La petición de ${eur(t.ask_eur)} está en tu rango (${fmt(m, 'tk')})`, `O pedido de ${eur(t.ask_eur)} está no seu intervalo (${fmt(m, 'tk')})`), tr(`Ask ${eur(t.ask_eur)} is outside ${fmt(m, 'tk')}`, `La petición de ${eur(t.ask_eur)} queda fuera (${fmt(m, 'tk')})`, `O pedido de ${eur(t.ask_eur)} fica fora (${fmt(m, 'tk')})`))
+  chk('stage', true, rank(t.license), () => rank(t.license)! >= v.stage!, LICN()[rank(t.license) ?? 0], tr(`${LICN()[rank(t.license) ?? 0]}; you need ${LICMIN()[v.stage ?? 0]}`, `${LICN()[rank(t.license) ?? 0]}; necesitas ${LICMIN()[v.stage ?? 0]}`, `${LICN()[rank(t.license) ?? 0]}; exige ${LICMIN()[v.stage ?? 0]}`))
+  chk('ltc', false, ltc, () => ltc! <= v.ltc!, tr(`LTC ${pct(ltc)} is within your ${pct(v.ltc)} cap`, `El LTC ${pct(ltc)} está dentro de tu tope del ${pct(v.ltc)}`, `O LTC de ${pct(ltc)} está dentro do seu limite de ${pct(v.ltc)}`), tr(`LTC ${pct(ltc)} is above your ${pct(v.ltc)} cap`, `El LTC ${pct(ltc)} supera tu tope del ${pct(v.ltc)}`, `O LTC de ${pct(ltc)} excede o seu limite de ${pct(v.ltc)}`), debt)
+  chk('track', false, t.sponsor_delivered, () => t.sponsor_delivered! >= v.track!, tr(`Sponsor delivered ${t.sponsor_delivered} projects`, `El promotor ha entregado ${t.sponsor_delivered} proyectos`, `O promotor concluiu ${t.sponsor_delivered} projetos`), tr(`Sponsor delivered ${t.sponsor_delivered}, you need ${v.track}+`, `El promotor ha entregado ${t.sponsor_delivered}; exiges ${v.track}+`, `O promotor concluiu ${t.sponsor_delivered}; exige ${v.track}+`))
+  chk('margin', false, t.margin, () => t.margin! >= v.margin!, tr(`Developer margin ${pct(t.margin)}`, `Margen del promotor ${pct(t.margin)}`, `Margem do promotor ${pct(t.margin)}`), tr(`Developer margin ${pct(t.margin)} is below ${pct(v.margin)}`, `El margen del promotor, ${pct(t.margin)}, es inferior al ${pct(v.margin)}`, `A margem do promotor, ${pct(t.margin)}, é inferior a ${pct(v.margin)}`))
+  chk('pre', false, t.presales, () => t.presales! >= v.pre!, tr(`Pre-sales ${pct(t.presales)}`, `Preventas ${pct(t.presales)}`, `Pré-vendas ${pct(t.presales)}`), tr(`Pre-sales ${pct(t.presales)} are below ${pct(v.pre)}`, `Las preventas, ${pct(t.presales)}, son inferiores al ${pct(v.pre)}`, `As pré-vendas, ${pct(t.presales)}, são inferiores a ${pct(v.pre)}`))
   return out
 }
 

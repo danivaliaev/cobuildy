@@ -1,6 +1,7 @@
 import data from './fields.json'
 import esData from '../i18n/fields.es.json'
-import { getLang, pick } from '../i18n'
+import ptData from '../i18n/fields.pt.json'
+import { getLang, lx, pick } from '../i18n'
 import { eur } from './format'
 import type { Project } from './types'
 
@@ -19,11 +20,14 @@ export interface FieldDef {
 // Text shown on screen follows the language; the codes, the stored values and the stage names the matching reads stay English.
 type EsField = { label: string; question: string; why: string; task: string; doc: string | null; chips: Array<[string, string, string | null, string | null]> }
 const ES = esData as unknown as { sections: Record<string, string>; gates: string[]; stageOptions: Record<string, string[]>; fields: Record<string, EsField> }
-const es = () => getLang() === 'es'
-export const SECTIONS = (data.sections as Array<{ id: string; title: string }>).map(s => Object.defineProperty({ ...s }, 'title', { enumerable: true, get: () => (es() ? ES.sections[s.id] ?? s.title : s.title) })) as Array<{ id: string; title: string }>
-export const GATE_NAMES = new Proxy(data.gates as string[], { get: (t, k) => (es() && typeof k === 'string' && /^\d+$/.test(k) ? ES.gates[+k] : (t as never)[k as never]) })
+const es = () => getLang() !== 'en'
+const PTD = ptData as unknown as typeof ES
+/** The field texts of the language on screen (not English). */
+const D = () => (getLang() === 'pt' ? PTD : ES)
+export const SECTIONS = (data.sections as Array<{ id: string; title: string }>).map(s => Object.defineProperty({ ...s }, 'title', { enumerable: true, get: () => (es() ? D().sections[s.id] ?? s.title : s.title) })) as Array<{ id: string; title: string }>
+export const GATE_NAMES = new Proxy(data.gates as string[], { get: (t, k) => (es() && typeof k === 'string' && /^\d+$/.test(k) ? D().gates[+k] : (t as never)[k as never]) })
 const localise = (raw: FieldDef): FieldDef => {
-  const x = ES.fields[raw.key]
+  const x = D().fields[raw.key]
   const str = (k: 'label' | 'question' | 'why' | 'task') => ({ enumerable: true, get: () => (es() && x ? x[k] : raw[k]) })
   return Object.defineProperties({ ...raw }, {
     label: str('label'), question: str('question'), why: str('why'), task: str('task'),
@@ -33,19 +37,29 @@ const localise = (raw: FieldDef): FieldDef => {
 }
 export const FIELDS = (data.fields as FieldDef[]).map(localise)
 /** A stored answer in the language on screen. Answers chosen from the lists are stored in English; free text is shown as it was typed. */
-let SHOW: Map<string, string> | null = null
+const SHOW: Partial<Record<string, Map<string, string>>> = {}
+const OWN: Record<string, Array<[string, string]>> = {
+  es: [['Identified, not yet secured', 'Identificado, aún sin asegurar'], ['Reserved (option)', 'Reservado (opción)'], ['Owned', 'En propiedad']],
+  pt: [['Identified, not yet secured', 'Identificado, ainda não garantido'], ['Reserved (option)', 'Reservado (opção)'], ['Owned', 'Em propriedade']],
+}
 export function showValue(v: string): string {
-  if (!es() || !v) return v
-  if (!SHOW) {
-    SHOW = new Map([['Identified, not yet secured', 'Identificado, aún sin asegurar'], ['Reserved (option)', 'Reservado (opción)'], ['Owned', 'En propiedad']])
-    for (const f of data.fields as FieldDef[]) f.chips.forEach((c, i) => { const e = ES.fields[f.key]?.chips[i]; if (e) SHOW!.set(c.value, e[1]) })
-    for (const [code, labels] of Object.entries((data as { stageOptions: Record<string, string[]> }).stageOptions)) labels.forEach((l, i) => SHOW!.set(l, ES.stageOptions[code][i]))
+  const lang = getLang()
+  if (lang === 'en' || !v) return v
+  let map = SHOW[lang]
+  if (!map) {
+    map = new Map(OWN[lang])
+    const T = D()
+    for (const f of data.fields as FieldDef[]) f.chips.forEach((c, i) => { const e = T.fields[f.key]?.chips[i]; if (e) map!.set(c.value, e[1]) })
+    for (const [code, labels] of Object.entries((data as { stageOptions: Record<string, string[]> }).stageOptions)) labels.forEach((l, i) => map!.set(l, T.stageOptions[code][i]))
+    SHOW[lang] = map
   }
-  const hit = SHOW.get(v)
+  const hit = map.get(v)
   if (hit) return hit
   const money = v.match(/^€(\d+(?:\.\d+)?)(M|k)$/)
-  if (money) return `${money[1].replace('.', ',')} ${money[2]}€`
-  return v.replace(/^(\d+) months$/, '$1 meses').replace(/^(\d+) units$/, '$1 viviendas').replace(/^(\d+)% pre-sold$/, '$1 % vendido sobre plano')
+  if (money) return `${money[1].replace('.', ',')} ${money[2] === 'k' && lang === 'pt' ? 'mil ' : money[2]}€`.replace('mil €', 'mil €')
+  return lang === 'pt'
+    ? v.replace(/^(\d+) months$/, '$1 meses').replace(/^(\d+) units$/, '$1 frações').replace(/^(\d+)% pre-sold$/, '$1 % vendido em planta')
+    : v.replace(/^(\d+) months$/, '$1 meses').replace(/^(\d+) units$/, '$1 viviendas').replace(/^(\d+)% pre-sold$/, '$1 % vendido sobre plano')
 }
 export const FK: Record<string, FieldDef> = Object.fromEntries(FIELDS.map(f => [f.key, f]))
 
@@ -56,7 +70,7 @@ export function chipsFor(d: FieldDef, f: Fields): Chip[] {
   const s = f.a_strategy
   const code = s && s.st !== 'empty' ? strategyCode(s.v) : null
   const labels = code ? STAGE_OPTIONS[code] : null
-  return labels ? labels.map((l, i) => ({ label: es() ? ES.stageOptions[code!][i] : l, value: l, partial: false, unknown: false })) : d.chips
+  return labels ? labels.map((l, i) => ({ label: es() ? D().stageOptions[code!][i] : l, value: l, partial: false, unknown: false })) : d.chips
 }
 /** What the stage says about the land: only an identified or reserved site is not yet fully the developer's. */
 export function landFromStage(label: string): { st: 'filled' | 'partial'; v: string } {
@@ -127,11 +141,11 @@ export function derived(f: Fields) {
 // ---------- mapping to the project columns used by matching ----------
 const GEO_WORDS: Array<[RegExp, string]> = [
   [/marbella|estepona|m[aá]laga|fuengirola|benahav[ií]s|mijas|sotogrande|nerja|costa del sol/i, 'CS'],
-  [/barcelona|sitges|girona|catalonia|catalu/i, 'BCN'], [/madrid/i, 'MAD'], [/valencia|alicante|denia/i, 'VLC'],
-  [/mallorca|ibiza|palma|menorca|tenerife|canar|balear/i, 'ISL'], [/lisbon|lisboa|cascais|sintra/i, 'LIS'],
+  [/barcelona|sitges|girona|catalonia|catalu/i, 'BCN'], [/madrid/i, 'MAD'], [/valencia|val[eê]ncia|alicante|denia/i, 'VLC'],
+  [/mallorca|maiorca|ibiza|palma|menorca|tenerife|canar|balear/i, 'ISL'], [/lisbon|lisboa|cascais|sintra/i, 'LIS'],
   [/porto|oporto/i, 'OPO'], [/algarve|faro|lagos|albufeira|vilamoura/i, 'ALG'],
 ]
-const COUNTRY: Array<[RegExp, string]> = [[/^(spain|espa[nñ]a)$/i, 'XES'], [/^portugal$/i, 'XPT'], [/^other country$/i, 'XX']]
+const COUNTRY: Array<[RegExp, string]> = [[/^(spain|espa[nñ][ao]|espanha)$/i, 'XES'], [/^portugal$/i, 'XPT'], [/^(other country|outro pa[ií]s)$/i, 'XX']]
 const STRICT = GEO_WORDS.map(([re, code]) => [new RegExp(`^(?:${re.source})$`, 'i'), code] as [RegExp, string])
 const loose = (t: string) => GEO_WORDS.find(([re]) => re.test(t))?.[1] ?? null
 
@@ -153,31 +167,31 @@ export const geoCode = (t: string): string | null => {
 const round = (n: number, d: number) => Math.round(n * 10 ** d) / 10 ** d
 
 export function assetCode(v: string): string | null {
-  if (/rent|btr|alquiler/i.test(v)) return 'BTR'
-  if (/hospital|hotel|hostele/i.test(v)) return 'HOS'
-  if (/residential|residencial|apartment|apartamento|villa|house|casa|flat|piso|vivienda/i.test(v)) return 'RES'
+  if (/rent|btr|alquiler|arrendamento/i.test(v)) return 'BTR'
+  if (/hospital|hotel|hostele|hotelaria|hotelar/i.test(v)) return 'HOS'
+  if (/residential|residencial|apartment|apartamento|villa|house|casa|flat|piso|vivienda|moradia|vivenda|habita[cç]/i.test(v)) return 'RES'
   return null
 }
 /** What the developer is doing with the project: land development, work in progress, refurbishment. */
 export function strategyCode(v: string): 'land' | 'wip' | 'refurb' | null {
   if (/land|suelo|solar|terreno/i.test(v)) return 'land'
-  if (/progress|construction|under way|underway|obra|construcci/i.test(v)) return 'wip'
-  if (/refurb|renovat|rehabilit|reforma/i.test(v)) return 'refurb'
+  if (/progress|construction|under way|underway|obra|construcci|constru[cç]/i.test(v)) return 'wip'
+  if (/refurb|renovat|rehabilit|reforma|remodela/i.test(v)) return 'refurb'
   return null
 }
 export function instrumentCodes(v: string): string[] {
   const out: string[] = []
-  if (/senior|s[eé]nior|loan|debt|pr[eé]stamo|deuda/i.test(v)) out.push('senior')
+  if (/senior|s[eé]nior|loan|debt|pr[eé]stamo|deuda|cr[eé]dito|empr[eé]stimo|d[ií]vida/i.test(v)) out.push('senior')
   if (/mezz|mezanin/i.test(v)) out.push('mezz')
-  if (/open to any|cualquier|abiert/i.test(v)) return out
-  if (/equity|partner|socio|capital (propio|social)|fondos propios/i.test(v)) out.push('equity')
+  if (/open to any|cualquier|abiert|qualquer|aberto/i.test(v)) return out
+  if (/equity|partner|socio|s[oó]cio|capital (propio|pr[oó]prio|social)|fondos propios|fundos pr[oó]prios/i.test(v)) out.push('equity')
   return out
 }
 export function licenseCode(v: string): 'none' | 'submitted' | 'granted' | null {
-  if (/not required|no (es )?necesari|no requier/i.test(v)) return 'granted'
-  if (/not (yet )?(submitted|applied)|no licen[cs]e|none|no (solicitad|presentad)|a[uú]n no|sin licencia|ninguna/i.test(v)) return 'none'
-  if (/grant|approved|obtained|concedid|otorgad|aprobad|obtenid/i.test(v)) return 'granted'
-  if (/submit|filed|applied|waiting|pending|solicitad|presentad|a la espera|pendiente|tr[aá]mite/i.test(v)) return 'submitted'
+  if (/not required|no (es )?necesari|no requier|n[aã]o ([eé] )?necess[aá]ri|n[aã]o requer/i.test(v)) return 'granted'
+  if (/not (yet )?(submitted|applied)|no licen[cs]e|none|no (solicitad|presentad)|a[uú]n no|sin licencia|ninguna|nenhuma|sem licen[cç]a|ainda n[aã]o|n[aã]o (pedid|submetid)/i.test(v)) return 'none'
+  if (/grant|approved|obtained|concedid|otorgad|aprobad|obtenid|aprovad|obtid/i.test(v)) return 'granted'
+  if (/submit|filed|applied|waiting|pending|solicitad|presentad|a la espera|pendiente|tr[aá]mite|submetid|pedid|em an[aá]lise|em curso/i.test(v)) return 'submitted'
   return null
 }
 function presalesFraction(v: string, units: number | null): number | null {
@@ -185,7 +199,7 @@ function presalesFraction(v: string, units: number | null): number | null {
   if (of && +of[2] > 0) return round(+of[1] / +of[2], 3)
   const pc = v.match(/(\d+(?:[.,]\d+)?)\s*%/)
   if (pc) return round(+pc[1].replace(',', '.') / 100, 3)
-  if (/none|no pre-?sales|zero|ninguna|sin preventas/i.test(v)) return 0
+  if (/none|no pre-?sales|zero|ninguna|sin preventas|nenhuma|sem pr[eé]-?vendas/i.test(v)) return 0
   const n = firstInt(v)
   return n != null && units ? round(Math.min(1, n / units), 3) : null
 }
@@ -287,7 +301,7 @@ const MILESTONES_ES = [
   'Hito: el proyecto está listo para el contacto con prestamistas.',
   'Hito: el data room está completo. Pide a un experto de Cobuildy que lo revise antes de compartirlo.',
 ]
-export const MILESTONES = new Proxy(MILESTONES_EN, { get: (t, k) => (es() && typeof k === 'string' && /^\d+$/.test(k) ? MILESTONES_ES[+k] : (t as never)[k as never]) })
+export const MILESTONES = new Proxy(MILESTONES_EN, { get: (t, k) => (es() && typeof k === 'string' && /^\d+$/.test(k) ? (getLang() === 'es' ? MILESTONES_ES[+k] : lx(MILESTONES_EN[+k])) : (t as never)[k as never]) })
 
 /** What a save changes in the figures investors see in the teaser. Used to ask for confirmation once a project is live. */
 const KEY_LABEL = pick<Record<string, string>>({ ask_eur: 'Capital sought', cost_eur: 'Total cost', gdv_eur: 'Sales value (GDV)', margin: 'Margin', ltc: 'Loan to cost', units: 'Units', geo: 'Region', asset: 'Asset type', instrument: 'Instrument', license: 'Licence' }, { ask_eur: 'Capital buscado', cost_eur: 'Coste total', gdv_eur: 'Valor de venta (GDV)', margin: 'Margen', ltc: 'Préstamo sobre coste', units: 'Viviendas', geo: 'Zona', asset: 'Tipo de activo', instrument: 'Instrumento', license: 'Licencia' })

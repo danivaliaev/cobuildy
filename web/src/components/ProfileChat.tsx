@@ -71,7 +71,7 @@ export function ProfileChat({ projectId, fields, commit, editable, askReq, onCur
     const k = nextField(live.current)
     setCur(k)
     const fromSite = Object.values(live.current).filter(f => f.src === 'site' && f.st !== 'empty').length
-    const welcome = fromSite ? tr(`I saved ${fromSite} ${fromSite === 1 ? 'answer' : 'answers'} from our conversation on the website, you can see them on the right. `, `He guardado ${fromSite} ${fromSite === 1 ? 'respuesta' : 'respuestas'} de nuestra conversación en la web; las ves a la derecha. `) : ''
+    const welcome = fromSite ? tr(`I saved ${fromSite} ${fromSite === 1 ? 'answer' : 'answers'} from our conversation on the website, you can see them on the right. `, `He guardado ${fromSite} ${fromSite === 1 ? 'respuesta' : 'respuestas'} de nuestra conversación en la web; las ves a la derecha. `, `Guardei ${fromSite} ${fromSite === 1 ? 'resposta' : 'respostas'} da nossa conversa no website; pode vê-las à direita.`) : ''
     setMsgs([{ r: 'a', t: welcome + INTRO() + '\n\n' + (k ? FK[k].question : tr('Your profile has no open fields. Review it on the right.', 'Tu perfil no tiene campos abiertos. Revísalo a la derecha.')) }])
   }, [])
 
@@ -157,7 +157,7 @@ export function ProfileChat({ projectId, fields, commit, editable, askReq, onCur
       const bad = jobs.filter(j => j.phase === 'failed')
       const parts: string[] = []
       for (const j of ok) parts.push(tr(`I read ${j.name}: ${j.facts ?? 0} ${j.facts === 1 ? 'fact' : 'facts'}${j.lines ? ` and ${j.lines} budget lines` : ''}.`, `He leído ${j.name}: ${j.facts ?? 0} ${j.facts === 1 ? 'dato' : 'datos'}${j.lines ? ` y ${j.lines} partidas de presupuesto` : ''}.`))
-      for (const j of bad) parts.push(tr(`I could not read ${j.name}: ${j.error ?? 'unknown error'}`, `No he podido leer ${j.name}: ${j.error ?? 'error desconocido'}`))
+      for (const j of bad) parts.push(tr(`I could not read ${j.name}: ${j.error ?? 'unknown error'}`, `No he podido leer ${j.name}: ${j.error ?? 'error desconocido'}`, `Não consegui ler ${j.name}: ${j.error ?? 'erro desconhecido'}`))
       if (ok.length) parts.push(tr('Check what I found before anything is saved.', 'Revisa lo que he encontrado antes de guardar nada.'))
       await say(parts.join('\n') || tr('I could not read those files.', 'No he podido leer esos archivos.'), { review: ok.length > 0 }, 200)
     })

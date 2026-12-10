@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth'
-import { setLang, useLang, useT } from '../i18n'
+import { LANGS, setLang, useLang, useT } from '../i18n'
 
 const initials = (name: string | null | undefined, email: string | undefined) => {
   const src = (name ?? '').trim() || (email ?? '?')
@@ -34,7 +34,7 @@ export function AccountMenu() {
           {profile?.role === 'developer' && item('/settings?tab=profile', t('Company profile', 'Perfil de empresa'))}
           {profile?.role === 'investor' && item('/settings?tab=profile', t('Investor profile', 'Perfil de inversor'))}
           {item('/settings?tab=privacy', t('Data and privacy', 'Datos y privacidad'))}
-          <div className="mitem langrow" role="group" aria-label={t('Language', 'Idioma')}><span>{t('Language', 'Idioma')}</span>{(['en', 'es'] as const).map(l => <button key={l} type="button" className={l === lang ? 'on' : ''} aria-pressed={l === lang} onClick={() => setLang(l)}>{l.toUpperCase()}</button>)}</div>
+          <div className="mitem langrow" role="group" aria-label={t('Language', 'Idioma')}><span>{t('Language', 'Idioma')}</span>{LANGS.map(l => <button key={l} type="button" className={l === lang ? 'on' : ''} aria-pressed={l === lang} onClick={() => setLang(l)}>{l.toUpperCase()}</button>)}</div>
           <button type="button" className="mitem" role="menuitem" onClick={() => void signOut()}>{t('Sign out', 'Cerrar sesión')}</button>
         </div>)}
     </div>

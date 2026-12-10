@@ -18,7 +18,7 @@ import { budgetUpdates, hydrateEcon, type BudgetLine, type Econ } from '../lib/b
 import type { Applied, DocRead, ReadItem } from '../lib/ingest'
 import { FIELDS, applyUpdates, blank, calc, columnsFor, isDone, nextField, hydrate, keyChanges, patchFor, strategyCode, type FieldState, type Fields } from '../lib/profile'
 import { kindLabel, countryName } from '../lib/investorKinds'
-import { useT, tr } from '../i18n'
+import { useT, tr, getLang, lx } from '../i18n'
 import { CHANNEL, STAGE_LABEL, type DealMessage, type Match, type Project, type ProjectDeal, type ProjectDoc } from '../lib/types'
 
 type Tab = 'profile' | 'investors' | 'room'
@@ -219,7 +219,7 @@ const BUCKETS = (): Array<{ k: Match['bucket']; label: string }> => [
   { k: 'fit', label: tr('Fit', 'Encajan') }, { k: 'possible', label: tr('Needs info', 'Necesitan información') }, { k: 'later', label: tr('After actions', 'Tras acciones') }, { k: 'out', label: tr('Out', 'Descartados') },
 ]
 const STATUS_ES: Record<string, string> = { draft: 'borrador', teaser_review: 'teaser en revisión', approved: 'aprobado', live: 'activo', closed_won: 'cerrado con éxito', closed_lost: 'cerrado sin éxito', discarded: 'descartado' }
-const statusText = (s: string) => (tr('en', 'es') === 'es' ? STATUS_ES[s] ?? s : s.replace('_', ' '))
+const statusText = (s: string) => (getLang() === 'es' ? STATUS_ES[s] ?? s : lx(s.replace('_', ' ')))
 
 /** Where the investor network stands for this project, recalculated as the profile changes. */
 function MatchBar({ matches }: { matches: Match[] | null }) {
@@ -258,7 +258,7 @@ function Wave({ project, matches, canSend, onSent, onFill }: { onFill: (key: str
   const shown = (m.data ?? []).filter(x => x.bucket !== 'out').sort((a, b) => b.score - a.score)
   const send = () => void act.run(async () => {
     const n = await rpc<number>('launch_wave', { p_project: project.id, p_wave: 1, p_investors: chosen })
-    setNotice(n > 0 ? t0(`Teaser sent to ${n} investor${n === 1 ? '' : 's'}. Replies appear under Deals below.`, `Teaser enviado a ${n} ${n === 1 ? 'inversor' : 'inversores'}. Las respuestas aparecen abajo, en Operaciones.`) : t0('Nothing new was sent: these investors already have the teaser.', 'No se ha enviado nada nuevo: estos inversores ya tienen el teaser.'))
+    setNotice(n > 0 ? t0(`Teaser sent to ${n} investor${n === 1 ? '' : 's'}. Replies appear under Deals below.`, `Teaser enviado a ${n} ${n === 1 ? 'inversor' : 'inversores'}. Las respuestas aparecen abajo, en Operaciones.`, `Teaser enviado a ${n} ${n === 1 ? 'investidor' : 'investidores'}. As respostas aparecem abaixo, em Negócios.`) : t0('Nothing new was sent: these investors already have the teaser.', 'No se ha enviado nada nuevo: estos inversores ya tienen el teaser.'))
   })
   return (
     <section className="card">
@@ -274,7 +274,7 @@ function Wave({ project, matches, canSend, onSent, onFill }: { onFill: (key: str
             const sent = done.has(x.code)
             const can = canSend && !sent && (x.bucket === 'fit' || x.bucket === 'possible')
             return <tr key={x.investor_id}>
-              {canSend && <td><input type="checkbox" aria-label={t0(`Select ${x.code}`, `Seleccionar ${x.code}`)} disabled={!can} checked={chosen.includes(x.investor_id)} onChange={e => setSel(e.target.checked ? [...chosen, x.investor_id] : chosen.filter(i => i !== x.investor_id))} /></td>}
+              {canSend && <td><input type="checkbox" aria-label={t0(`Select ${x.code}`, `Seleccionar ${x.code}`, `Selecionar ${x.code}`)} disabled={!can} checked={chosen.includes(x.investor_id)} onChange={e => setSel(e.target.checked ? [...chosen, x.investor_id] : chosen.filter(i => i !== x.investor_id))} /></td>}
               <td>{kindLabel(x.kind)}</td><td>{countryName(x.country)}</td><td><Pill tone={tone(x.bucket)}>{BUCKET_LABEL()[x.bucket]}</Pill></td><td>{x.score}</td>
               <td>{x.bucket === 'possible' && (x.missing ?? []).length > 0 ? <span className="why">{(x.missing ?? []).filter(k => MISSING()[k]).map(k => <span key={k}>{MISSING()[k].text} · <button className="linkbtn" type="button" onClick={() => onFill(MISSING()[k].key)}>{t0('Fill in', 'Rellenar')}</button></span>)}</span> : <span className="muted">—</span>}</td>
               {canSend && <td>{sent ? <Pill tone="good">{t0('Sent', 'Enviado')}</Pill> : <span className="muted">—</span>}</td>}</tr>
@@ -283,7 +283,7 @@ function Wave({ project, matches, canSend, onSent, onFill }: { onFill: (key: str
       )}
       {notice && <div className="ok" role="status">{notice}</div>}
       {canSend && <div className="row"><button className="btn plan" disabled={act.busy || chosen.length === 0} onClick={send}>
-        {act.busy ? t0('Sending…', 'Enviando…') : chosen.length === 0 ? (done.size > 0 ? t0('Teaser sent', 'Teaser enviado') : t0('No investor selected', 'Ningún inversor seleccionado')) : t0(`Send teaser to ${chosen.length} investor${chosen.length === 1 ? '' : 's'}`, `Enviar el teaser a ${chosen.length} ${chosen.length === 1 ? 'inversor' : 'inversores'}`)}</button></div>}
+        {act.busy ? t0('Sending…', 'Enviando…') : chosen.length === 0 ? (done.size > 0 ? t0('Teaser sent', 'Teaser enviado') : t0('No investor selected', 'Ningún inversor seleccionado')) : t0(`Send teaser to ${chosen.length} investor${chosen.length === 1 ? '' : 's'}`, `Enviar el teaser a ${chosen.length} ${chosen.length === 1 ? 'inversor' : 'inversores'}`, `Enviar o teaser a ${chosen.length} ${chosen.length === 1 ? 'investidor' : 'investidores'}`)}</button></div>}
     </section>
   )
 }
@@ -332,7 +332,7 @@ function Deals({ project, docs: all }: { project: Project; docs: ProjectDoc[] })
               <div className="chks">{docs.map(x => <label className="chk" key={x.id}><input type="checkbox" checked={(picked[d.deal_id] ?? []).includes(x.id)} onChange={e => { const cur = picked[d.deal_id] ?? []; setPicked({ ...picked, [d.deal_id]: e.target.checked ? [...cur, x.id] : cur.filter(i => i !== x.id) }) }} />{x.title}</label>)}</div>
               <div><button className="btn sm pri" disabled={act.busy || !(picked[d.deal_id] ?? []).length} onClick={() => go(d.deal_id, 'share_docs', { docs: picked[d.deal_id] })}>{t0('Share selected documents', 'Compartir los documentos seleccionados')}</button></div></>)}
             {d.stage === 'qa' && <>
-              <Field label={t0(`Answers, one per line (${open.length} question${open.length === 1 ? '' : 's'})`, `Respuestas, una por línea (${open.length} ${open.length === 1 ? 'pregunta' : 'preguntas'})`)}><textarea rows={3} value={answers[d.deal_id] ?? ''} onChange={e => setAnswers({ ...answers, [d.deal_id]: e.target.value })} /></Field>
+              <Field label={t0(`Answers, one per line (${open.length} question${open.length === 1 ? '' : 's'})`, `Respuestas, una por línea (${open.length} ${open.length === 1 ? 'pregunta' : 'preguntas'})`, `Respostas, uma por linha (${open.length} ${open.length === 1 ? 'pergunta' : 'perguntas'})`)}><textarea rows={3} value={answers[d.deal_id] ?? ''} onChange={e => setAnswers({ ...answers, [d.deal_id]: e.target.value })} /></Field>
               <div><button className="btn sm pri" disabled={act.busy || !(answers[d.deal_id] ?? '').trim()} onClick={() => go(d.deal_id, 'answer', { answers: (answers[d.deal_id] ?? '').split('\n').map(s => s.trim()).filter(Boolean) })}>{t0('Send answers', 'Enviar respuestas')}</button></div></>}
             {d.stage === 'ts' && <div className="row">
               <input style={{ maxWidth: 280 }} placeholder={t0('Call slot, e.g. Tue 14:00 CET', 'Franja de la llamada, p. ej. mar 14:00 CET')} value={slot[d.deal_id] ?? ''} onChange={e => setSlot({ ...slot, [d.deal_id]: e.target.value })} />

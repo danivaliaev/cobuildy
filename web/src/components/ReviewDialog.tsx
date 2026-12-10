@@ -71,7 +71,7 @@ export function ReviewDialog({ items, fields, strategy, existingLines, onSave, o
             <thead><tr><th /><th>{t0('Field', 'Campo')}</th><th>{t0('What I found', 'Lo que he encontrado')}</th><th>{t0('Now in your profile', 'Ahora en tu perfil')}</th><th>{t0('Where', 'Dónde')}</th></tr></thead>
             <tbody>{facts.map(f => (
               <tr key={f.id} className={ticked[f.id] ? '' : 'off'}>
-                <td><input type="checkbox" aria-label={t0(`Save ${FK[f.fact.key].label}`, `Guardar ${FK[f.fact.key].label}`)} checked={Boolean(ticked[f.id])} onChange={e => setTicked({ ...ticked, [f.id]: e.target.checked })} /></td>
+                <td><input type="checkbox" aria-label={t0(`Save ${FK[f.fact.key].label}`, `Guardar ${FK[f.fact.key].label}`, `Guardar ${FK[f.fact.key].label}`)} checked={Boolean(ticked[f.id])} onChange={e => setTicked({ ...ticked, [f.id]: e.target.checked })} /></td>
                 <td>{FK[f.fact.key].label}</td>
                 <td><b>{f.fact.display || (f.fact.amount != null ? money(f.fact.amount) : '')}</b>{f.fact.status === 'partial' && <span className="muted small"> · {t0('partly met', 'cumplido en parte')}</span>}
                   {f.fact.confidence !== 'high' && <> <Pill tone={f.fact.confidence === 'low' ? 'warn' : undefined}>{f.fact.confidence === 'low' ? t0('unsure', 'dudoso') : t0('likely', 'probable')}</Pill></>}</td>
@@ -84,17 +84,17 @@ export function ReviewDialog({ items, fields, strategy, existingLines, onSave, o
           <div className="rv-budget">
             <label className="chk"><input type="checkbox" checked={useBudget} onChange={e => setUseBudget(e.target.checked)} /><b>{t0('Use the cost budget from', 'Usar el presupuesto de costes de')} {cand.docName}</b></label>
             {useBudget && <>
-              <p className="muted small">{lines.length} {t0('lines', 'partidas')}. {t0('I filed each one under a category, check them and fix anything that is off.', 'He archivado cada una en una categoría; revísalas y corrige lo que no cuadre.')}{existingLines > 0 ? t0(` This replaces the budget you have now (${existingLines} lines).`, ` Esto sustituye al presupuesto que tienes ahora (${existingLines} partidas).`) : ''} {t0('It also sets your total cost and the “line-by-line budget” answer.', 'También fija tu coste total y la respuesta «presupuesto por partidas».')}</p>
+              <p className="muted small">{lines.length} {t0('lines', 'partidas')}. {t0('I filed each one under a category, check them and fix anything that is off.', 'He archivado cada una en una categoría; revísalas y corrige lo que no cuadre.')}{existingLines > 0 ? t0(` This replaces the budget you have now (${existingLines} lines).`, ` Esto sustituye al presupuesto que tienes ahora (${existingLines} partidas).`, ` Isto substitui o orçamento que tem agora (${existingLines} linhas).`) : ''} {t0('It also sets your total cost and the “line-by-line budget” answer.', 'También fija tu coste total y la respuesta «presupuesto por partidas».')}</p>
               <div className="scrollx"><table className="rv">
                 <thead><tr><th>{t0('Line in the file', 'Partida del archivo')}</th><th>{t0('Category', 'Categoría')}</th><th>{t0('Amount, €', 'Importe, €')}</th>{strategy === 'wip' && <th>{t0('Spent, €', 'Gastado, €')}</th>}<th>{t0('Where', 'Dónde')}</th><th /></tr></thead>
                 <tbody>{lines.map(l => (
                   <tr key={l.id}>
                     <td><input aria-label={t0('Line name', 'Nombre de la partida')} value={l.label} maxLength={120} onChange={e => setLine(l.id, { label: e.target.value })} /></td>
-                    <td><select aria-label={t0(`Category of ${l.label}`, `Categoría de ${l.label}`)} value={l.cat} onChange={e => setLine(l.id, { cat: e.target.value })}>{cats.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}</select></td>
-                    <td><AmountInput value={l.amount} label={t0(`Amount of ${l.label}`, `Importe de ${l.label}`)} onChange={n => setLine(l.id, { amount: n ?? 0 })} /></td>
-                    {strategy === 'wip' && <td><AmountInput value={l.spent ?? null} label={t0(`Spent on ${l.label}`, `Gastado en ${l.label}`)} onChange={n => setLine(l.id, { spent: n })} /></td>}
+                    <td><select aria-label={t0(`Category of ${l.label}`, `Categoría de ${l.label}`, `Categoria de ${l.label}`)} value={l.cat} onChange={e => setLine(l.id, { cat: e.target.value })}>{cats.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}</select></td>
+                    <td><AmountInput value={l.amount} label={t0(`Amount of ${l.label}`, `Importe de ${l.label}`, `Montante de ${l.label}`)} onChange={n => setLine(l.id, { amount: n ?? 0 })} /></td>
+                    {strategy === 'wip' && <td><AmountInput value={l.spent ?? null} label={t0(`Spent on ${l.label}`, `Gastado en ${l.label}`, `Gasto em ${l.label}`)} onChange={n => setLine(l.id, { spent: n })} /></td>}
                     <td className="muted small">{l.from?.ref}</td>
-                    <td><button type="button" className="linkbtn" aria-label={t0(`Remove ${l.label}`, `Quitar ${l.label}`)} onClick={() => setLines(a => a.filter(x => x.id !== l.id))}>{t0('Remove', 'Quitar')}</button></td>
+                    <td><button type="button" className="linkbtn" aria-label={t0(`Remove ${l.label}`, `Quitar ${l.label}`, `Remover ${l.label}`)} onClick={() => setLines(a => a.filter(x => x.id !== l.id))}>{t0('Remove', 'Quitar')}</button></td>
                   </tr>))}</tbody>
               </table></div>
               <div className="row"><button type="button" className="btn sm" onClick={() => setLines(a => [...a, { id: newLineId(), cat: 'other', label: t0('New line', 'Nueva partida'), amount: 0 }])}>{t0('Add a line', 'Añadir una partida')}</button><span className="sp" />
@@ -104,10 +104,10 @@ export function ReviewDialog({ items, fields, strategy, existingLines, onSave, o
             </>}
           </div>)}
 
-        {facts.length === 0 && !cand && <div className="empty">{t0(`I found nothing new to add from ${items.length === 1 ? 'this file' : 'these files'}. ${items.length === 1 ? 'It stays' : 'They stay'} in your data room.`, `No he encontrado nada nuevo que añadir en ${items.length === 1 ? 'este archivo' : 'estos archivos'}. ${items.length === 1 ? 'Se queda' : 'Se quedan'} en tu data room.`)}</div>}
+        {facts.length === 0 && !cand && <div className="empty">{t0(`I found nothing new to add from ${items.length === 1 ? 'this file' : 'these files'}. ${items.length === 1 ? 'It stays' : 'They stay'} in your data room.`, `No he encontrado nada nuevo que añadir en ${items.length === 1 ? 'este archivo' : 'estos archivos'}. ${items.length === 1 ? 'Se queda' : 'Se quedan'} en tu data room.`, `Não encontrei nada de novo para acrescentar ${items.length === 1 ? 'neste ficheiro' : 'nestes ficheiros'}. ${items.length === 1 ? 'Fica' : 'Ficam'} no seu data room.`)}</div>}
 
         <div className="row">
-          <button type="button" className="btn pri" disabled={act.busy} onClick={save}>{count > 0 ? t0(`Save ${count} ${count === 1 ? 'change' : 'changes'}`, `Guardar ${count} ${count === 1 ? 'cambio' : 'cambios'}`) : t0('Done', 'Hecho')}</button>
+          <button type="button" className="btn pri" disabled={act.busy} onClick={save}>{count > 0 ? t0(`Save ${count} ${count === 1 ? 'change' : 'changes'}`, `Guardar ${count} ${count === 1 ? 'cambio' : 'cambios'}`, `Guardar ${count} ${count === 1 ? 'alteração' : 'alterações'}`) : t0('Done', 'Hecho')}</button>
           <button type="button" className="btn" disabled={act.busy} onClick={onClose}>{t0('Not now', 'Ahora no')}</button>
         </div>
       </div>

@@ -1,0 +1,942 @@
+{
+ "sections": {
+  "asset": "Imóvel",
+  "land": "Terreno",
+  "dev": "Promotor",
+  "fin": "Finanças",
+  "perm": "Licenças",
+  "build": "Construção",
+  "cap": "Estrutura de capital",
+  "exit": "Estratégia de saída"
+ },
+ "gates": [
+  "",
+  "Teaser",
+  "Contacto",
+  "Data room"
+ ],
+ "stageOptions": {
+  "land": [
+   "Terreno identificado",
+   "Terreno reservado",
+   "Terreno comprado",
+   "Licença de construção concedida"
+  ],
+  "wip": [
+   "Obra iniciada",
+   "Obra parcialmente executada",
+   "Obra quase concluída"
+  ],
+  "refurb": [
+   "Imóvel identificado",
+   "Imóvel adquirido",
+   "Remodelação iniciada",
+   "Remodelação concluída"
+  ]
+ },
+ "fields": {
+  "a_strategy": {
+   "label": "Tipo de projeto",
+   "question": "Que tipo de projeto é?",
+   "why": "Os financiadores avaliam um projeto pelo que faz com ele e pelo seu grau de avanço.",
+   "task": "Confirme o tipo de projeto",
+   "doc": null,
+   "chips": [
+    [
+     "Promoção sobre terreno",
+     "Promoção sobre terreno",
+     null,
+     null
+    ],
+    [
+     "Obra em curso",
+     "Obra em curso",
+     null,
+     null
+    ],
+    [
+     "Reabilitação / Remodelação",
+     "Reabilitação / Remodelação",
+     null,
+     null
+    ]
+   ]
+  },
+  "a_stage": {
+   "label": "Fase atual",
+   "question": "Qual é o grau de avanço do projeto?",
+   "why": "Os investidores financiam um projeto de forma diferente consoante o seu avanço.",
+   "task": "Confirme a fase atual",
+   "doc": null,
+   "chips": [
+    [
+     "Terreno identificado",
+     "Terreno identificado",
+     null,
+     null
+    ],
+    [
+     "Terreno reservado",
+     "Terreno reservado",
+     null,
+     null
+    ],
+    [
+     "Terreno comprado",
+     "Terreno comprado",
+     null,
+     null
+    ],
+    [
+     "Licença de construção concedida",
+     "Licença de construção concedida",
+     null,
+     null
+    ],
+    [
+     "Obra iniciada",
+     "Obra iniciada",
+     null,
+     null
+    ],
+    [
+     "Obra parcialmente executada",
+     "Obra parcialmente executada",
+     null,
+     null
+    ],
+    [
+     "Obra quase concluída",
+     "Obra quase concluída",
+     null,
+     null
+    ],
+    [
+     "Imóvel identificado",
+     "Imóvel identificado",
+     null,
+     null
+    ],
+    [
+     "Imóvel adquirido",
+     "Imóvel adquirido",
+     null,
+     null
+    ],
+    [
+     "Remodelação iniciada",
+     "Remodelação iniciada",
+     null,
+     null
+    ],
+    [
+     "Remodelação concluída",
+     "Remodelação concluída",
+     null,
+     null
+    ],
+    [
+     "Proposta aceite ou reservado",
+     "Proposta aceite ou reservado",
+     null,
+     null
+    ]
+   ]
+  },
+  "a_type": {
+   "label": "Tipo de ativo",
+   "question": "Que tipo de produto vai construir?",
+   "why": "Determina que financiadores e investidores são relevantes.",
+   "task": "Confirme o tipo de ativo",
+   "doc": null,
+   "chips": [
+    [
+     "Residencial para venda",
+     "Residencial para venda",
+     null,
+     null
+    ],
+    [
+     "Build-to-rent",
+     "Build-to-rent",
+     null,
+     null
+    ],
+    [
+     "Hoteleiro",
+     "Hoteleiro",
+     null,
+     null
+    ],
+    [
+     "Uso misto",
+     "Uso misto",
+     null,
+     null
+    ]
+   ]
+  },
+  "a_loc": {
+   "label": "Localização",
+   "question": "Em que cidade, vila ou localidade fica o projeto?",
+   "why": "A profundidade do mercado local decide quem financia.",
+   "task": "Indique a localidade",
+   "doc": null,
+   "chips": [
+    [
+     "Marbella, Costa del Sol",
+     "Marbella, Costa del Sol",
+     null,
+     null
+    ],
+    [
+     "Lisboa",
+     "Lisboa",
+     null,
+     null
+    ]
+   ]
+  },
+  "a_units": {
+   "label": "Número de frações",
+   "question": "Quantas frações vai construir?",
+   "why": "O custo e a receita por fração verificam-se com este número.",
+   "task": "Confirme o número de frações segundo o projeto",
+   "doc": null,
+   "chips": [
+    [
+     "12 apartamentos",
+     "12 apartamentos",
+     null,
+     null
+    ],
+    [
+     "8 moradias",
+     "8 moradias",
+     null,
+     null
+    ]
+   ]
+  },
+  "a_area": {
+   "label": "Área vendável",
+   "question": "Qual é a área total vendável?",
+   "why": "O custo e a receita por m² verificam-se com este número.",
+   "task": "Confirme a área vendável segundo o projeto",
+   "doc": null,
+   "chips": [
+    [
+     "~1.250 m²",
+     "~1.250 m²",
+     null,
+     null
+    ],
+    [
+     "~1.600 m²",
+     "~1.600 m²",
+     null,
+     null
+    ]
+   ]
+  },
+  "a_mix": {
+   "label": "Distribuição de tipologias",
+   "question": "Qual é a distribuição de tipologias?",
+   "why": "Os investidores confrontam o produto com a procura local.",
+   "task": "Documente a distribuição por tipo e dimensão",
+   "doc": null,
+   "chips": [
+    [
+     "Apartamentos T2–T3",
+     "Apartamentos T2–T3",
+     null,
+     null
+    ],
+    [
+     "Áticos + T2",
+     "Áticos + T2",
+     null,
+     null
+    ]
+   ]
+  },
+  "a_price": {
+   "label": "Preço objetivo por m²",
+   "question": "Qual é o preço objetivo por m²?",
+   "why": "Os investidores comparam os seus preços com os comparáveis locais.",
+   "task": "Avalie cada tipologia com 5–10 comparáveis locais",
+   "doc": null,
+   "chips": [
+    [
+     "~5.200 €/m²",
+     "~5.200 €/m²",
+     null,
+     null
+    ],
+    [
+     "~6.400 €/m²",
+     "~6.400 €/m²",
+     null,
+     null
+    ]
+   ]
+  },
+  "l_own": {
+   "label": "Controlo do terreno",
+   "question": "Controla hoje o terreno?",
+   "why": "Os financiadores financiam terreno que já é seu ou que pode assegurar no fecho.",
+   "task": "Confirme o controlo do terreno com escritura ou opção assinada",
+   "doc": null,
+   "chips": [
+    [
+     "Propriedade, escritura em nome do meu grupo",
+     "Propriedade, escritura em nome do meu grupo",
+     null,
+     null
+    ],
+    [
+     "Compra acordada (opção / contrato-promessa)",
+     "Compra acordada (opção / contrato-promessa)",
+     null,
+     "Conclua a compra ou prolongue a opção"
+    ],
+    [
+     "Ainda em negociação",
+     "Ainda em negociação",
+     null,
+     "Assine uma opção ou um contrato de compra vinculativo"
+    ]
+   ]
+  },
+  "l_price": {
+   "label": "Custo do terreno",
+   "question": "Quanto custa o terreno?",
+   "why": "O terreno costuma ser o primeiro valor que um financiador compara com a avaliação.",
+   "task": "Confirme o preço do terreno com a escritura ou a opção",
+   "doc": null,
+   "chips": [
+    [
+     "1,2 M€",
+     "1,2 M€",
+     null,
+     null
+    ]
+   ]
+  },
+  "l_title": {
+   "label": "Titularidade e ónus",
+   "question": "O terreno está livre de ónus, como uma hipoteca?",
+   "why": "O advogado do financiador revê isto primeiro. Uma hipoteca ou um encargo altera quem recebe primeiro.",
+   "task": "Peça uma certidão predial e reveja os ónus",
+   "doc": "Certidão predial permanente e caderneta predial",
+   "chips": [
+    [
+     "Sim, livre de ónus",
+     "Certidão predial recente, sem ónus",
+     "Uma certidão limpa elimina a primeira coisa que o advogado do financiador verifica.",
+     null
+    ],
+    [
+     "Sim, mas há hipoteca",
+     "A certidão mostra uma hipoteca existente",
+     "Uma hipoteca existente é gerível se for cancelada com o novo financiamento. Acrescentei-a ao seu plano.",
+     "Acorde como a hipoteca é cancelada ou refinanciada no fecho"
+    ]
+   ]
+  },
+  "l_zone": {
+   "label": "Situação urbanística",
+   "question": "Qual é a situação urbanística do terreno?",
+   "why": "Decide se uma licença é realista e quanto vai demorar.",
+   "task": "Solicite a certidão urbanística",
+   "doc": "Certidão urbanística",
+   "chips": [
+    [
+     "Solo urbano, uso residencial confirmado",
+     "Solo urbano, uso residencial confirmado",
+     null,
+     null
+    ],
+    [
+     "Necessita de alteração urbanística",
+     "Necessita de alteração urbanística",
+     "Uma alteração urbanística é um processo longo. A maioria dos financiadores espera que fique resolvida antes de se comprometer.",
+     "Inicie a alteração urbanística na câmara municipal"
+    ]
+   ]
+  },
+  "d_entity": {
+   "label": "Sociedade do projeto",
+   "question": "Que sociedade será titular do projeto?",
+   "why": "A maioria dos financiadores financia uma SPV dedicada, com contas próprias.",
+   "task": "Constitua a SPV do projeto e partilhe o mapa de sócios",
+   "doc": "Escritura da SPV e mapa de sócios",
+   "chips": [
+    [
+     "SPV dedicada (Lda.)",
+     "SPV dedicada (Lda.)",
+     null,
+     null
+    ],
+    [
+     "Sociedade existente",
+     "Sociedade existente",
+     null,
+     "Constitua uma SPV dedicada para este projeto"
+    ]
+   ]
+  },
+  "d_track": {
+   "label": "Historial",
+   "question": "Quantos projetos concluiu?",
+   "why": "Os promotores de primeira viagem costumam precisar de uma equipa mais sólida ou de mais capital próprio.",
+   "task": "Redija um historial de uma página: morada, custo e resultado de cada projeto",
+   "doc": "Ficha de historial",
+   "chips": [
+    [
+     "6 projetos concluídos",
+     "6 projetos concluídos",
+     "Um historial de projetos concluídos é uma das peças mais sólidas do processo de um financiador.",
+     null
+    ],
+    [
+     "2 projetos concluídos",
+     "2 projetos concluídos",
+     null,
+     null
+    ],
+    [
+     "É o meu primeiro projeto",
+     "Primeiro projeto",
+     "Os primeiros projetos são financiáveis, mas os financiadores pedirão uma equipa mais sólida ou mais capital próprio.",
+     "Integre um sócio ou um construtor com experiência na equipa promotora"
+    ]
+   ]
+  },
+  "d_team": {
+   "label": "Equipa principal",
+   "question": "Quem integra a sua equipa principal?",
+   "why": "Quem revê o data room quer nomes, funções e habilitações.",
+   "task": "Liste a equipa com funções e habilitações",
+   "doc": null,
+   "chips": [
+    [
+     "Arquiteto, diretor de projeto e construtor identificados",
+     "Arquiteto, diretor de projeto e construtor identificados",
+     null,
+     null
+    ],
+    [
+     "Só o arquiteto",
+     "Só o arquiteto",
+     null,
+     "Identifique o diretor de projeto e o construtor"
+    ]
+   ]
+  },
+  "f_cost": {
+   "label": "Custo total do projeto",
+   "question": "Qual é o custo total do projeto, tudo incluído: terreno, obra, honorários, impostos e financiamento?",
+   "why": "Todos os rácios que um financiador analisa partem daqui.",
+   "task": "Estime o custo total",
+   "doc": null,
+   "chips": [
+    [
+     "5,4 M€",
+     "5,4 M€",
+     null,
+     null
+    ],
+    [
+     "4,8 M€",
+     "4,8 M€",
+     null,
+     null
+    ],
+    [
+     "6,2 M€",
+     "6,2 M€",
+     null,
+     null
+    ]
+   ]
+  },
+  "f_gdv": {
+   "label": "Valor de venda esperado (GDV)",
+   "question": "Por quanto espera vender todas as frações, no total?",
+   "why": "A margem e o rácio empréstimo/valor medem-se face a este número.",
+   "task": "Estime o valor total de venda com comparáveis",
+   "doc": null,
+   "chips": [
+    [
+     "6,5 M€",
+     "6,5 M€",
+     null,
+     null
+    ],
+    [
+     "7,2 M€",
+     "7,2 M€",
+     null,
+     null
+    ],
+    [
+     "5,9 M€",
+     "5,9 M€",
+     null,
+     null
+    ]
+   ]
+  },
+  "f_budget": {
+   "label": "Orçamento de custos por rubricas",
+   "question": "Tem um orçamento de custos detalhado por rubricas?",
+   "why": "Os financiadores revêem o orçamento e a rubrica de imprevistos antes de tudo.",
+   "task": "Elabore um orçamento por rubricas com imprevistos",
+   "doc": "Orçamento de custos com imprevistos",
+   "chips": [
+    [
+     "Sim, com 5 %+ de imprevistos",
+     "Orçamento por rubricas com 5 %+ de imprevistos",
+     null,
+     null
+    ],
+    [
+     "Sim, sem imprevistos",
+     "Orçamento por rubricas, sem imprevistos",
+     "A falta de imprevistos é uma conclusão frequente. Corrige-se em poucos dias, por isso acrescentei-a como tarefa rápida.",
+     "Acrescente pelo menos 5 % de imprevistos e recalcule o orçamento"
+    ],
+    [
+     "Apenas um valor total",
+     "Apenas o total",
+     null,
+     "Elabore um orçamento por rubricas"
+    ]
+   ]
+  },
+  "f_model": {
+   "label": "Modelo financeiro",
+   "question": "Tem um modelo financeiro?",
+   "why": "Mostra como a operação se comporta se os preços ou os custos mudarem.",
+   "task": "Elabore um modelo financeiro com sensibilidades de preço e custo",
+   "doc": "Modelo financeiro",
+   "chips": [
+    [
+     "Sim, com sensibilidades",
+     "Modelo com sensibilidades",
+     null,
+     null
+    ],
+    [
+     "Apenas uma folha de cálculo básica",
+     "Folha de cálculo básica",
+     null,
+     "Acrescente sensibilidades de preço e custo ao modelo"
+    ]
+   ]
+  },
+  "p_design": {
+   "label": "Fase do projeto de arquitetura",
+   "question": "Em que fase está o projeto de arquitetura?",
+   "why": "O projeto base é o alicerce da licença e do orçamento.",
+   "task": "Conclua o projeto base",
+   "doc": "Projeto base",
+   "chips": [
+    [
+     "Projeto base concluído",
+     "Projeto base concluído",
+     null,
+     null
+    ],
+    [
+     "Apenas estudo prévio",
+     "Apenas estudo prévio",
+     null,
+     "Conclua o projeto base"
+    ],
+    [
+     "Não iniciado",
+     "Não iniciado",
+     null,
+     "Encomende e conclua o projeto base"
+    ]
+   ]
+  },
+  "p_status": {
+   "label": "Licença de construção",
+   "question": "Em que estado está a licença de construção?",
+   "why": "Sem licença, a maioria dos financiadores sénior não emite condições.",
+   "task": "Submeta o pedido de licença e acompanhe-o",
+   "doc": "Licença de construção",
+   "chips": [
+    [
+     "Concedida",
+     "Concedida",
+     "Uma licença concedida é o fator que mais reduz o risco para um financiador sénior.",
+     null
+    ],
+    [
+     "Pedida, a aguardar",
+     "Pedida, a aguardar a câmara municipal",
+     "O prazo depende da câmara municipal. Coloquei-a no roteiro com 60 dias. Pode ir preparando o dossiê para financiadores em paralelo.",
+     "Acompanhe a licença e responda às notificações da câmara municipal"
+    ],
+    [
+     "Ainda não pedida",
+     "Não pedida",
+     "É a rubrica mais longa da maioria dos roteiros, por isso vou colocá-la em primeiro lugar.",
+     "Submeta o pedido de licença e acompanhe-o"
+    ]
+   ]
+  },
+  "p_other": {
+   "label": "Ligações, taxas e outras aprovações",
+   "question": "As restantes aprovações, como as ligações às redes e as taxas, estão confirmadas?",
+   "why": "Quem revê o data room verifica que mais nada pode travar a obra.",
+   "task": "Confirme ligações às redes, taxas municipais e calendário de pagamentos",
+   "doc": null,
+   "chips": [
+    [
+     "Sim, tudo confirmado",
+     "Ligações, taxas e aprovações confirmadas",
+     null,
+     null
+    ],
+    [
+     "Em parte",
+     "Confirmado em parte",
+     null,
+     "Confirme as ligações e as taxas pendentes"
+    ]
+   ]
+  },
+  "c_contractor": {
+   "label": "Construtor",
+   "question": "Já escolheu o construtor?",
+   "why": "Os investidores avaliam o risco de obra segundo quem constrói.",
+   "task": "Peça propostas a 3 construtores e escolha um",
+   "doc": null,
+   "chips": [
+    [
+     "Escolhido e contratado",
+     "Escolhido e contratado",
+     null,
+     null
+    ],
+    [
+     "Em concurso",
+     "Em concurso",
+     null,
+     "Feche o concurso e escolha o construtor"
+    ],
+    [
+     "Ainda não escolhido",
+     "Não escolhido",
+     null,
+     "Peça propostas a 3 construtores e escolha um"
+    ]
+   ]
+  },
+  "c_sched": {
+   "label": "Prazo de obra",
+   "question": "Quantos meses vai durar a obra?",
+   "why": "Os custos financeiros e o momento da saída dependem disto.",
+   "task": "Acorde um prazo de obra com o construtor",
+   "doc": null,
+   "chips": [
+    [
+     "18 meses",
+     "18 meses",
+     null,
+     null
+    ],
+    [
+     "22 meses",
+     "22 meses",
+     null,
+     null
+    ],
+    [
+     "26 meses",
+     "26 meses",
+     null,
+     null
+    ]
+   ]
+  },
+  "c_contract": {
+   "label": "Contrato de empreitada",
+   "question": "Que tipo de contrato de empreitada tem ou prevê?",
+   "why": "Um preço fechado transfere para o construtor o risco de derrapagem de custos.",
+   "task": "Assine um contrato de empreitada a preço fechado",
+   "doc": "Contrato de empreitada",
+   "chips": [
+    [
+     "Preço fechado",
+     "Preço fechado",
+     null,
+     null
+    ],
+    [
+     "Custo mais honorários",
+     "Custo mais honorários",
+     null,
+     "Negoceie um preço fechado ou um preço máximo garantido"
+    ],
+    [
+     "Por assinar",
+     "Por assinar",
+     null,
+     "Assine um contrato de empreitada a preço fechado"
+    ]
+   ]
+  },
+  "c_ins": {
+   "label": "Seguro de construção",
+   "question": "Tem contratado o seguro de construção?",
+   "why": "Os financiadores pedem comprovativo do seguro e das garantias legais da obra.",
+   "task": "Contrate o seguro de construção",
+   "doc": null,
+   "chips": [
+    [
+     "Sim, contratado",
+     "Seguro de construção contratado",
+     null,
+     null
+    ],
+    [
+     "Ainda não",
+     "Não contratado",
+     null,
+     "Contrate o seguro de construção"
+    ]
+   ]
+  },
+  "k_ask": {
+   "label": "Capital pretendido",
+   "question": "De quanto capital precisa?",
+   "why": "É o ponto de partida de cada correspondência.",
+   "task": "Confirme o montante necessário",
+   "doc": null,
+   "chips": [
+    [
+     "3 M€",
+     "3 M€",
+     null,
+     null
+    ]
+   ]
+  },
+  "k_instr": {
+   "label": "Instrumento preferido",
+   "question": "Que tipo de capital prefere?",
+   "why": "Os investidores de dívida e de capital são pessoas diferentes.",
+   "task": "Escolha o instrumento preferido",
+   "doc": null,
+   "chips": [
+    [
+     "Crédito sénior",
+     "Crédito sénior",
+     null,
+     null
+    ],
+    [
+     "Sénior + mezzanine",
+     "Sénior + mezzanine",
+     null,
+     null
+    ],
+    [
+     "Sócio de capital",
+     "Sócio de capital",
+     null,
+     null
+    ],
+    [
+     "Não sei, aconselhem-me",
+     "Aberto a aconselhamento",
+     "Bem. Compararei opções quando o custo, o capital próprio e a saída estiverem definidos.",
+     null
+    ]
+   ]
+  },
+  "k_equity": {
+   "label": "O seu capital na operação",
+   "question": "Quanto capital próprio investe, incluindo o terreno?",
+   "why": "Os financiadores querem que o promotor ponha dinheiro relevante antes deles.",
+   "task": "Documente o seu capital: avaliação do terreno e comprovativo de numerário",
+   "doc": "Comprovativo de capital (valor do terreno + extrato bancário)",
+   "chips": [
+    [
+     "2,4 M€: terreno + 1,2 M€ em numerário",
+     "2,4 M€ (terreno + 1,2 M€ em numerário)",
+     null,
+     null
+    ],
+    [
+     "1,2 M€: só o terreno",
+     "1,2 M€ (só o terreno)",
+     null,
+     null
+    ],
+    [
+     "0,6 M€",
+     "0,6 M€",
+     null,
+     null
+    ]
+   ]
+  },
+  "k_repay": {
+   "label": "Reembolso",
+   "question": "Como será reembolsado o financiamento?",
+   "why": "Mostra ao financiador de onde volta o dinheiro.",
+   "task": "Defina a cascata de reembolso",
+   "doc": null,
+   "chips": [
+    [
+     "Venda de frações",
+     "Receitas da venda de frações",
+     null,
+     null
+    ],
+    [
+     "Refinanciamento no fim da obra",
+     "Refinanciamento no fim da obra",
+     null,
+     null
+    ],
+    [
+     "Por definir",
+     "Por definir",
+     null,
+     "Defina a cascata de reembolso"
+    ]
+   ]
+  },
+  "k_security": {
+   "label": "Garantias oferecidas",
+   "question": "Que garantias pode oferecer?",
+   "why": "Define a que pode recorrer o financiador.",
+   "task": "Defina o pacote de garantias",
+   "doc": null,
+   "chips": [
+    [
+     "Primeira hipoteca sobre o terreno",
+     "Primeira hipoteca sobre o terreno",
+     null,
+     null
+    ],
+    [
+     "Hipoteca e aval do promotor",
+     "Hipoteca e aval do promotor",
+     null,
+     null
+    ],
+    [
+     "Por definir",
+     "Por definir",
+     null,
+     "Defina o pacote de garantias"
+    ]
+   ]
+  },
+  "e_strategy": {
+   "label": "Estratégia de saída",
+   "question": "Como vai sair: quem vai comprar?",
+   "why": "Os financiadores recebem com a saída, por isso analisam-na primeiro.",
+   "task": "Decida a via e o momento da saída",
+   "doc": null,
+   "chips": [
+    [
+     "Vender as frações em planta e no fim da obra",
+     "Vender as frações em planta e no fim da obra",
+     null,
+     null
+    ],
+    [
+     "Vender o edifício inteiro a um só investidor",
+     "Venda em bloco a um investidor",
+     null,
+     null
+    ],
+    [
+     "Build to rent e depois refinanciar",
+     "Build to rent e depois refinanciar",
+     null,
+     null
+    ]
+   ]
+  },
+  "e_presales": {
+   "label": "Pré-vendas",
+   "question": "Quantas frações estão reservadas ou vendidas em planta?",
+   "why": "As pré-vendas são a prova mais sólida de que os seus preços são reais.",
+   "task": "Abra reservas com um acordo de sinal",
+   "doc": null,
+   "chips": [
+    [
+     "Nenhuma por enquanto",
+     "Nenhuma por enquanto",
+     null,
+     "Abra reservas com um acordo de sinal"
+    ],
+    [
+     "3 de 12 reservadas",
+     "3 de 12 reservadas",
+     null,
+     "Converta as reservas e abra mais"
+    ],
+    [
+     "6 de 12 contratadas",
+     "6 de 12 contratadas",
+     "Ter metade pré-atribuída é um sinal forte para um financiador.",
+     null
+    ]
+   ]
+  },
+  "e_comps": {
+   "label": "Evidência de preços",
+   "question": "Tem vendas comparáveis que sustentem os seus preços?",
+   "why": "Os avaliadores e os financiadores vão confrontar os preços com vendas recentes.",
+   "task": "Reúna 5–10 vendas comparáveis recentes",
+   "doc": "Evidência de vendas comparáveis",
+   "chips": [
+    [
+     "5+ comparáveis recentes",
+     "5+ comparáveis recentes",
+     null,
+     null
+    ],
+    [
+     "Alguns anúncios",
+     "Apenas alguns anúncios",
+     null,
+     "Reúna 5–10 vendas comparáveis recentes"
+    ]
+   ]
+  },
+  "e_timeline": {
+   "label": "Calendário de vendas",
+   "question": "Qual é o calendário de vendas após a conclusão da obra?",
+   "why": "Determina durante quanto tempo o financiamento continuará ativo.",
+   "task": "Redija o calendário de vendas",
+   "doc": null,
+   "chips": [
+    [
+     "Vender tudo em 6 meses",
+     "Vender tudo nos 6 meses seguintes à conclusão",
+     null,
+     null
+    ],
+    [
+     "12 meses",
+     "Vender tudo nos 12 meses seguintes à conclusão",
+     null,
+     null
+    ]
+   ]
+  }
+ }
+}
