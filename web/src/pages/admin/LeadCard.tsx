@@ -1,4 +1,7 @@
+import { useState } from 'react'
 import { rpc } from '../../lib/supabase'
+import { messageFor } from '../../i18n/join'
+import type { Lang } from '../../i18n'
 import { ErrorLine, Pill, useLoad } from '../../components/ui'
 import { ENTRY_LABEL, answerRows, leadFlags, qualified } from '../../lib/funnel'
 import { eur } from '../../lib/format'
@@ -14,6 +17,42 @@ const gap = (a: string, b: string | null) => {
   const s = Math.max(0, Math.round((new Date(b).getTime() - new Date(a).getTime()) / 1000))
   return s < 90 ? ` (${s} s)` : ` (${Math.round(s / 60)} min)`
 }
+interface LinkRow { created_at: string; expires_at: string; opens: number; first_opened_at: string | null; revoked: boolean }
+
+/** A link staff send to the lead (WhatsApp or email): it opens the saved project and leads to registration. */
+function JoinLink({ lead }: { lead: Lead }) {
+  const links = useLoad(() => rpc<LinkRow[]>('admin_funnel_links', { p_session: lead.id }), [lead.id])
+  const [text, setText] = useState<string | null>(null)
+  const [url, setUrl] = useState<string | null>(null)
+  const [err, setErr] = useState<string | null>(null)
+  const [copied, setCopied] = useState<string | null>(null)
+  const lang = (['en', 'es', 'pt'].includes(lead.source?.lang ?? '') ? lead.source!.lang : 'es') as Lang
+  async function make() {
+    setErr(null)
+    try {
+      const t = await rpc<string>('admin_create_funnel_link', { p_session: lead.id })
+      const u = `${window.location.origin}/join?t=${t}`
+      setUrl(u); setText(messageFor(lang, (lead.name ?? '').split(' ')[0], (lead.answers as { city?: string } | null)?.city ?? null, u))
+      void links.reload()
+    } catch (e) { setErr(e instanceof Error ? e.message : 'Could not create the link') }
+  }
+  const copy = (what: string, label: string) => { void navigator.clipboard.writeText(what).then(() => { setCopied(label); window.setTimeout(() => setCopied(null), 1500) }) }
+  return (
+    <>
+      <h4>Link for the lead</h4>
+      <ErrorLine error={err} />
+      <div className="muted">Opens the lead’s saved project and leads to registration. Valid 14 days. Language: {lang.toUpperCase()}.</div>
+      {links.data && links.data.length > 0 && <div className="muted">{links.data.map((k, i) => <div key={i}>Created {at(k.created_at)} · {k.opens === 0 ? 'not opened yet' : `opened ${k.opens}× (first ${at(k.first_opened_at)})`}</div>)}</div>}
+      <div className="row" style={{ marginTop: 6 }}><button className="btn pri" onClick={() => void make()}>{url ? 'Create another link' : 'Create link'}</button></div>
+      {text && url && <div style={{ marginTop: 8 }}>
+        <textarea value={text} onChange={e => setText(e.target.value)} rows={5} style={{ width: '100%' }} aria-label="Message to send" />
+        <div className="row"><button className="btn" onClick={() => copy(text, 'message')}>Copy message</button><button className="btn" onClick={() => copy(url, 'link')}>Copy link only</button>{lead.phone && <a className="btn" href={`https://wa.me/${lead.phone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener">Open in WhatsApp</a>}{copied && <span className="muted">Copied {copied}</span>}</div>
+        <div className="muted">The link is shown only now. Creating another one does not cancel the earlier ones.</div>
+      </div>}
+    </>
+  )
+}
+
 const ACCOUNT = { yes: 'has an account', pending: 'has a login, onboarding not finished', no: 'no account' } as const
 
 /** Everything one funnel visitor left: contact, every answer, score and matches, the ad tags and the timeline. */
@@ -44,6 +83,8 @@ export function LeadCard({ id, onClose }: { id: string; onClose: () => void }) {
           <h4>Investors the visitor was shown</h4>
           <div className="muted">{l.matches.high ?? 0} strong · {l.matches.medium ?? 0} possible · {l.matches.low ?? 0} within the perimeter</div>
         </>}
+
+        <JoinLink lead={l} />
 
         <h4>Timeline</h4>
         <div className="muted">
