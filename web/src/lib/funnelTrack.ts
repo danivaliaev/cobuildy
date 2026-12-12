@@ -3,13 +3,14 @@ import type { Answers } from './funnel'
 
 /** One id per visitor browser. It is made here, so the database never hands out a guessable one. */
 const KEY = 'cb.funnel.sid'
-export function sessionId(): string {
+export const TEST_KEY = 'cb.funnel.sid.test'
+export function sessionId(key: string = KEY): string {
   try {
-    const old = localStorage.getItem(KEY)
+    const old = localStorage.getItem(key)
     if (old && /^[0-9a-f-]{36}$/.test(old)) return old
   } catch { /* storage blocked: the id lasts for this page only */ }
   const id = crypto.randomUUID()
-  try { localStorage.setItem(KEY, id) } catch { /* ignore */ }
+  try { localStorage.setItem(key, id) } catch { /* ignore */ }
   return id
 }
 /** The id of this browser's funnel session if there is one; never makes a new one. */
@@ -17,6 +18,8 @@ export function knownSessionId(): string | null {
   try { const v = localStorage.getItem(KEY); return v && /^[0-9a-f-]{36}$/.test(v) ? v : null } catch { return null }
 }
 /** A fresh id for the next visit once the visitor has registered with this one. */
+/** Makes this id the one a registration will claim (used when a /meta-test visitor skips the call and registers). */
+export function adoptSession(id: string): void { try { localStorage.setItem(KEY, id) } catch { /* ignore */ } }
 export function forgetSession(): void { try { localStorage.removeItem(KEY) } catch { /* ignore */ } }
 
 /** Where the visitor came from: the ad's utm tags, whether Meta's click id was present, and the referring site. */

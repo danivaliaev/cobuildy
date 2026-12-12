@@ -2,7 +2,7 @@ import type { Lang } from './index'
 
 /** Extra text for the /meta-test screen: the assessment, Pedro and the booking. */
 export interface TestText {
-  fbTitle: string; fbNote: string; fbLoading: string; strengths: string; gaps: string; steps: string
+  fbTitle: string; fbNote: string; fbNoteAuto: string; fbLoading: string; strengths: string; gaps: string; steps: string
   pedroHi: (first: string) => string; pedroBody: string; pedroRole: string
   callTitle: (min: number) => string; pickDay: string; pickTime: string; zone: (tz: string) => string
   emailLabel: string; emailPh: string; emailBad: string; book: string; booking: string
@@ -13,7 +13,7 @@ export interface TestText {
 
 export const TEST: Record<Lang, TestText> = {
   en: {
-    fbTitle: 'Your project, as an investor would see it', fbNote: 'A first assessment written by AI from your answers. It is not investment advice and does not promise funding.', fbLoading: 'Writing your assessment…',
+    fbTitle: 'Your project, as an investor would see it', fbNote: 'A first assessment written by AI from your answers. It is not investment advice and does not promise funding.', fbNoteAuto: 'A first assessment calculated from your answers. It is not investment advice and does not promise funding.', fbLoading: 'Writing your assessment…',
     strengths: 'What works', gaps: 'What to strengthen', steps: 'Next steps',
     pedroHi: first => `Hi ${first}, I'm Pedro.`, pedroBody: "I'd be glad to talk through how we can help with your project. Pick a time that suits you and we'll go through it together.", pedroRole: 'Cobuildy',
     callTitle: min => `Book a ${min}-minute video call`, pickDay: 'Day', pickTime: 'Time', zone: tz => `Times shown in your time zone (${tz})`,
@@ -23,7 +23,7 @@ export const TEST: Record<Lang, TestText> = {
     consent: 'By booking you agree that Cobuildy may contact you about your project.', skip: 'Prefer to skip the call? Create your account', testMode: 'Test mode: the calendar is not connected yet, so the booking is saved but no invitation is sent.',
   },
   es: {
-    fbTitle: 'Tu proyecto, como lo vería un inversor', fbNote: 'Una primera valoración escrita por IA a partir de tus respuestas. No es asesoramiento de inversión ni promete financiación.', fbLoading: 'Escribiendo tu valoración…',
+    fbTitle: 'Tu proyecto, como lo vería un inversor', fbNote: 'Una primera valoración escrita por IA a partir de tus respuestas. No es asesoramiento de inversión ni promete financiación.', fbNoteAuto: 'Una primera valoración calculada a partir de tus respuestas. No es asesoramiento de inversión ni promete financiación.', fbLoading: 'Escribiendo tu valoración…',
     strengths: 'Lo que funciona', gaps: 'Qué reforzar', steps: 'Próximos pasos',
     pedroHi: first => `Hola ${first}, soy Pedro.`, pedroBody: 'Estaré encantado de hablar contigo sobre cómo podemos ayudarte con tu proyecto. Elige la hora que mejor te venga y lo vemos juntos.', pedroRole: 'Cobuildy',
     callTitle: min => `Reserva una videollamada de ${min} minutos`, pickDay: 'Día', pickTime: 'Hora', zone: tz => `Horas en tu zona horaria (${tz})`,
@@ -33,7 +33,7 @@ export const TEST: Record<Lang, TestText> = {
     consent: 'Al reservar aceptas que Cobuildy pueda contactarte sobre tu proyecto.', skip: '¿Prefieres saltarte la llamada? Crea tu cuenta', testMode: 'Modo de prueba: el calendario aún no está conectado, así que la reserva se guarda pero no se envía invitación.',
   },
   pt: {
-    fbTitle: 'O seu projeto, como um investidor o veria', fbNote: 'Uma primeira avaliação escrita por IA a partir das suas respostas. Não é aconselhamento de investimento nem promete financiamento.', fbLoading: 'A escrever a sua avaliação…',
+    fbTitle: 'O seu projeto, como um investidor o veria', fbNote: 'Uma primeira avaliação escrita por IA a partir das suas respostas. Não é aconselhamento de investimento nem promete financiamento.', fbNoteAuto: 'Uma primeira avaliação calculada a partir das suas respostas. Não é aconselhamento de investimento nem promete financiamento.', fbLoading: 'A escrever a sua avaliação…',
     strengths: 'O que funciona', gaps: 'O que reforçar', steps: 'Próximos passos',
     pedroHi: first => `Olá ${first}, sou o Pedro.`, pedroBody: 'Terei todo o gosto em conversar consigo sobre como podemos ajudar com o seu projeto. Escolha a hora que lhe convier e vemos juntos.', pedroRole: 'Cobuildy',
     callTitle: min => `Marque uma videochamada de ${min} minutos`, pickDay: 'Dia', pickTime: 'Hora', zone: tz => `Horas no seu fuso horário (${tz})`,

@@ -85,7 +85,7 @@ export function MetaTestResult({ sid, lang, answers, who, onSkip }: { sid: strin
           {fb.strengths.length > 0 && <><h3>{L.strengths}</h3><ul className="fn-list ok">{fb.strengths.map(x => <li key={x}>{x}</li>)}</ul></>}
           {fb.gaps.length > 0 && <><h3>{L.gaps}</h3><ul className="fn-list gap">{fb.gaps.map(x => <li key={x}>{x}</li>)}</ul></>}
           {fb.steps.length > 0 && <><h3>{L.steps}</h3><ol className="fn-list">{fb.steps.map(x => <li key={x}>{x}</li>)}</ol></>}
-          <p className="fn-fine">{L.fbNote}</p>
+          <p className="fn-fine">{fb.lang ? L.fbNote : L.fbNoteAuto}</p>
         </div>}
       </section>
 

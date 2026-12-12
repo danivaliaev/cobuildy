@@ -9,7 +9,7 @@ import { loadPlaces, type Place, type Places } from '../lib/places'
 import { MetaTestResult } from '../components/MetaTestResult'
 import { ConsentBanner } from '../components/ConsentBanner'
 import { getConsent } from '../lib/consent'
-import { save, sessionId, trafficSource, validName, validPhone } from '../lib/funnelTrack'
+import { adoptSession, save, sessionId, TEST_KEY, trafficSource, validName, validPhone } from '../lib/funnelTrack'
 import {
   COUNTRIES, PERMITS, REGIONS, STAGES, cleanCity, STRATEGY, complete, initPixel as initPixelReal, metaCookies, numbers, qualified, parseMoney, score, toCarry, track as trackEvent, verdictKey,
   type Answers, type Complete, type Matches, type Strategy, type Unit,
@@ -33,7 +33,7 @@ export function Funnel({ variant = 'meta' }: { variant?: 'meta' | 'test' }) {
   const [places, setPlaces] = useState<Places | null>(null)
   const [pending, setPending] = useState<string | null>(null) // a typed place we could not place in a region yet
   const [phase, setPhase] = useState<'ask' | 'contact' | 'think' | 'result'>('ask')
-  const sid = useMemo(() => sessionId(), [])
+  const sid = useMemo(() => sessionId(isTest ? TEST_KEY : undefined), [isTest])
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [contactBad, setContactBad] = useState<'name' | 'phone' | null>(null)
@@ -139,6 +139,7 @@ export function Funnel({ variant = 'meta' }: { variant?: 'meta' | 'test' }) {
   
   async function unlock() {
     track('UnlockClicked', true)
+    if (isTest) adoptSession(sid)
     await Promise.race([save(sid, { cta: true }), new Promise(r => window.setTimeout(r, 800))])
     const { data } = await supabase.auth.getSession()
     window.location.assign(data.session ? '/' : '/login?role=developer')
