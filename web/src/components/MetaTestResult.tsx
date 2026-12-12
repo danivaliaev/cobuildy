@@ -1,0 +1,134 @@
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { supabase } from '../lib/supabase'
+import { TEST } from '../i18n/funnelTest'
+import type { Lang } from '../i18n'
+import { privacyHref } from '../i18n'
+import { fallbackFeedback, type Feedback } from '../lib/feedbackFallback'
+import type { Complete } from '../lib/funnel'
+
+interface Slots { allowed: boolean; duration: number; connected: boolean; calendarOk: boolean; slots: string[]; booking: { start: string; token: string; meet: string | null } | null }
+interface Done { start: string; token: string; meet: string | null; synced: boolean }
+const call = async <T,>(body: Record<string, unknown>): Promise<T | null> => {
+  const { data, error } = await supabase.functions.invoke('funnel-call', { body })
+  return error ? null : (data as T)
+}
+const zone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone } catch { return 'UTC' } }
+
+/** /meta-test only: the AI assessment, Pedro, and the booking of a call on the same screen. */
+export function MetaTestResult({ sid, lang, answers, who, onSkip }: { sid: string; lang: Lang; answers: Complete; who: { name: string; phone: string }; onSkip: () => void }) {
+  const L = TEST[lang]
+  const tz = useMemo(zone, [])
+  const [fb, setFb] = useState<Feedback | null | undefined>(undefined) // undefined = loading
+  const [slots, setSlots] = useState<Slots | null | undefined>(undefined)
+  const [day, setDay] = useState<string | null>(null)
+  const [start, setStart] = useState<string | null>(null)
+  const [email, setEmail] = useState('')
+  const [hp, setHp] = useState('')
+  const [bad, setBad] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [done, setDone] = useState<Done | null>(null)
+  const [photo, setPhoto] = useState(true)
+
+  useEffect(() => {
+    let live = true
+    void call<{ feedback: Feedback | null }>({ action: 'feedback', id: sid, lang }).then(r => { if (live) setFb(r?.feedback ?? fallbackFeedback(answers, lang)) })
+    return () => { live = false }
+  }, [sid, lang]) // eslint-disable-line react-hooks/exhaustive-deps
+  const loadSlots = () => call<Slots>({ action: 'slots', id: sid }).then(r => {
+    setSlots(r)
+    if (r?.booking) setDone({ start: r.booking.start, token: r.booking.token, meet: r.booking.meet, synced: r.connected })
+  })
+  useEffect(() => { void loadSlots() }, [sid]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const fmtDay = (iso: string) => new Date(iso).toLocaleDateString(lang, { weekday: 'short', day: 'numeric', month: 'short' })
+  const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' })
+  const dayKey = (iso: string) => new Date(iso).toLocaleDateString('en-CA')
+  const days = useMemo(() => {
+    const m = new Map<string, string[]>()
+    for (const s of slots?.slots ?? []) { const k = dayKey(s); m.set(k, [...(m.get(k) ?? []), s]) }
+    return [...m.entries()]
+  }, [slots])
+  const times = days.find(([k]) => k === day)?.[1] ?? []
+  const first = who.name.split(' ')[0]
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    if (!start) return
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) return setBad(L.emailBad)
+    setBusy(true); setBad(null)
+    const { data, error } = await supabase.functions.invoke('funnel-call', { body: { action: 'book', id: sid, start, email: email.trim(), tz, lang, hp } })
+    setBusy(false)
+    if (error || !data?.booked) {
+      const status = (error as { context?: Response } | null)?.context?.status
+      setBad(status === 409 ? L.taken : L.failed)
+      if (status === 409) { setStart(null); void loadSlots() }
+      return
+    }
+    setDone({ start: data.start, token: data.token, meet: data.meet, synced: data.synced })
+  }
+  async function change() {
+    if (!done) return
+    setBusy(true)
+    await call({ action: 'cancel', token: done.token })
+    setDone(null); setStart(null); setDay(null); setBusy(false)
+    void loadSlots()
+  }
+
+  return (
+    <>
+      <section className="fn-result" aria-label={L.fbTitle}>
+        <h2>{L.fbTitle}</h2>
+        {fb === undefined && <p className="fn-fine" role="status">{L.fbLoading}</p>}
+        {fb && <div className="fn-fb">
+          <p><b>{fb.headline}</b></p>
+          <p>{fb.summary}</p>
+          {fb.strengths.length > 0 && <><h3>{L.strengths}</h3><ul className="fn-list ok">{fb.strengths.map(x => <li key={x}>{x}</li>)}</ul></>}
+          {fb.gaps.length > 0 && <><h3>{L.gaps}</h3><ul className="fn-list gap">{fb.gaps.map(x => <li key={x}>{x}</li>)}</ul></>}
+          {fb.steps.length > 0 && <><h3>{L.steps}</h3><ol className="fn-list">{fb.steps.map(x => <li key={x}>{x}</li>)}</ol></>}
+          <p className="fn-fine">{L.fbNote}</p>
+        </div>}
+      </section>
+
+      <section className="fn-result fn-pedro" aria-label={L.pedroHi(first)}>
+        <div className="fn-host">
+          {photo ? <img src="/pedro.jpg" alt="Pedro" width={64} height={64} onError={() => setPhoto(false)} /> : <span className="fn-avatar" aria-hidden="true">P</span>}
+          <div><h2>{L.pedroHi(first)}</h2><span className="fn-fine">Pedro · {L.pedroRole}</span></div>
+        </div>
+        <p>{L.pedroBody}</p>
+
+        {done ? (
+          <div className="fn-done" role="status">
+            <h3>{L.doneTitle}</h3>
+            <p><b>{L.doneWhen(`${fmtDay(done.start)}, ${fmtTime(done.start)}`, tz)}</b></p>
+            <p>{done.synced ? L.doneInvite(email || '…') : L.doneManual(email || '…')}</p>
+            {done.meet && <p><a href={done.meet} target="_blank" rel="noopener">{L.meet}</a></p>}
+            <button type="button" className="fn-link" disabled={busy} onClick={() => void change()}>{busy ? L.changing : L.change}</button>
+          </div>
+        ) : slots === undefined ? <p className="fn-fine" role="status">{L.loadingSlots}</p>
+          : !slots || !slots.allowed || days.length === 0 ? <p>{L.noSlots(who.phone)}</p>
+          : (
+            <form className="fn-book" onSubmit={e => void submit(e)}>
+              <h3>{L.callTitle(slots.duration)}</h3>
+              <div role="group" aria-label={L.pickDay}>
+                <div className="fn-units">{days.map(([k, v]) => <button key={k} type="button" className={`fn-chip${day === k ? ' on' : ''}`} aria-pressed={day === k} onClick={() => { setDay(k); setStart(null) }}>{fmtDay(v[0])}</button>)}</div>
+              </div>
+              {day && <div role="group" aria-label={L.pickTime}>
+                <div className="fn-units">{times.map(t => <button key={t} type="button" className={`fn-chip${start === t ? ' on' : ''}`} aria-pressed={start === t} onClick={() => setStart(t)}>{fmtTime(t)}</button>)}</div>
+              </div>}
+              <span className="fn-fine">{L.zone(tz)}</span>
+              {start && <>
+                <label className="fn-lab" htmlFor="fn-email">{L.emailLabel}</label>
+                <input id="fn-email" type="email" inputMode="email" autoComplete="email" placeholder={L.emailPh} maxLength={200} value={email} onChange={e => { setEmail(e.target.value); setBad(null) }} aria-invalid={!!bad} />
+                <input className="fn-hp" tabIndex={-1} autoComplete="off" aria-hidden="true" name="website" value={hp} onChange={e => setHp(e.target.value)} />
+                {bad && <span className="fn-bad" role="alert">{bad}</span>}
+                <button className="fn-cta" type="submit" disabled={busy}>{busy ? L.booking : L.book}</button>
+                <span className="fn-fine">{L.consent} <a href={privacyHref(lang)}>→</a></span>
+              </>}
+              {!slots.connected && <span className="fn-fine">{L.testMode}</span>}
+            </form>
+          )}
+        <button type="button" className="fn-link" onClick={onSkip}>{L.skip}</button>
+      </section>
+    </>
+  )
+}

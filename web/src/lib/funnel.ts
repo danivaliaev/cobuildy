@@ -83,7 +83,7 @@ export function describeAnswers(a: Record<string, unknown> | null | undefined): 
   ].filter((v): v is string => !!v)
 }
 /** Where a lead started: the Meta ad page, or the chat on the main site. Older leads all came from the Meta page. */
-export const ENTRY_LABEL: Record<string, string> = { meta: 'Meta page', site: 'Main site' }
+export const ENTRY_LABEL: Record<string, string> = { meta: 'Meta page', 'meta-test': 'Meta test', site: 'Main site' }
 
 export interface Numbers { cost: number; ltc: number; margin: number; equityShare: number }
 /** Total cost is what the developer needs plus what they put in. The funnel does not ask for it separately. */

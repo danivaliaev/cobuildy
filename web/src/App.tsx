@@ -63,6 +63,7 @@ export function App() {
   const { loading, session, profile } = useAuth()
   if (!configured) return <div className="login"><div className="card"><h2>Configuration missing</h2><p className="muted">Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY. See web/.env.example.</p></div></div>
   // The ad funnel is public and has no menu, so nothing pulls the visitor away from the questions.
+  if (/^\/((es|pt)\/)?meta-test\/?$/.test(window.location.pathname)) return <Funnel variant="test" />
   if (/^\/((es|pt)\/)?(meta|start)\/?$/.test(window.location.pathname)) return <Funnel />
   if (/^\/((es|pt)\/)?privacy\/?$/.test(window.location.pathname)) return <PrivacyPolicy />
   if (loading) return <div className="login"><span className="muted">{tr('Loading…', 'Cargando…')}</span></div>
