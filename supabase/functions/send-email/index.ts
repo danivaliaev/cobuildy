@@ -11,7 +11,7 @@ const FROM = {
   notifications: Deno.env.get('EMAIL_FROM_NOTIFICATIONS') ?? `Cobuildy <notifications@${DOMAIN}>`,
   hello: Deno.env.get('EMAIL_FROM_HELLO') ?? `Cobuildy <hello@${DOMAIN}>`,
 }
-const REPLY_TO = Deno.env.get('EMAIL_REPLY_TO') ?? 'hello@cobuildy.com'
+const REPLY_TO = Deno.env.get('EMAIL_REPLY_TO') ?? 'info@cobuildy.com'
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/
 const db = createClient(Deno.env.get('SUPABASE_URL')!, SERVICE)
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'Content-Type': 'application/json' } })
