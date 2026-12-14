@@ -1,0 +1,16 @@
+# Cobuildy
+
+> Cobuildy is a Barcelona-based capital introducer that structures real estate development projects in Spain and Portugal and introduces them to senior debt, equity, bridge and mezzanine investors. It does not pool investor capital, does not act as a fund and does not give investment advice. Success fee only, paid by the developer.
+
+## Pages
+- [English landing](https://cobuildy.com/landing): what Cobuildy does, how the process works, cases, FAQ
+- [Spanish landing](https://cobuildy.com/landing-es): the same in Spanish
+- [Portuguese landing](https://cobuildy.com/landing-pt): the same in Portuguese
+
+## Facts
+- Based in Barcelona. Markets: Spain and Portugal.
+- Capital types introduced: senior debt, equity, bridge, mezzanine.
+- Over EUR 300M of projects assessed. 103 investors in the network. Indicative terms from investors typically within 2-3 days once the project package is complete; closing depends on due diligence, documents and permits.
+- Fee: success fee only, paid by the developer; no upfront fees.
+- Team: Dani Valiaev (partner), Dona Karamanaga (investor relations), Gonzalo Giovannelli, Pedro Pacios and Joao Loureiro (developer relations).
+- LinkedIn: https://www.linkedin.com/company/cobuildy/
