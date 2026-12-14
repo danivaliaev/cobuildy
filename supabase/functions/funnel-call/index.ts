@@ -11,6 +11,22 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
 
+const HOST_MAIL: Record<gcal.HostId, { to: string; lang: string; tz: string }> = {
+  pedro: { to: Deno.env.get('PEDRO_EMAIL') ?? 'ppacios@cobuildy.com', lang: 'es', tz: 'Europe/Madrid' },
+  joao: { to: Deno.env.get('JOAO_EMAIL') ?? 'joaoloureiro@cobuildy.com', lang: 'pt', tz: 'Europe/Lisbon' },
+}
+/** Tell the host about a new booking (Google does not email the organiser of their own event). Never breaks the booking. */
+async function notifyHost(host: gcal.HostId, data: Record<string, unknown>, bookingId: string) {
+  const h = HOST_MAIL[host]
+  const p = fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/send-email`, {
+    method: 'POST', signal: AbortSignal.timeout(15_000),
+    headers: { authorization: `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ template: 'host_booking', to: h.to, lang: h.lang, data: { ...data, tz: h.tz }, dedupe_key: `host_booking:${bookingId}`, ref_type: 'call_booking', ref_id: bookingId }),
+  }).then(async (r) => { if (!r.ok) console.error('host email', r.status, await r.text()) }).catch((e) => console.error('host email', String(e)))
+  // @ts-ignore EdgeRuntime exists on Supabase edge functions: keep the work alive after the response
+  try { EdgeRuntime.waitUntil(p) } catch { await p }
+}
+
 async function config(): Promise<Config & { qualified_only: boolean }> {
   const { data } = await db.from('booking_config').select('*').eq('id', 1).single()
   return data as Config & { qualified_only: boolean }
@@ -111,6 +127,9 @@ Deno.serve(async req => {
       await db.from('call_bookings').update({ gcal_event_id: event.id, meet_url: event.meet, synced: true }).eq('id', row.id)
     }
     if (old?.gcal_event_id) { try { await gcal.deleteEvent(old.host as gcal.HostId, old.gcal_event_id) } catch (e) { console.error(String(e)) } }
+    const a2 = answers, sc2 = score(a2)
+    await notifyHost(host, { name: s.name, phone: s.phone, email, startsAt: new Date(start).toISOString(), meet: event?.meet ?? '',
+      summary: `Score ${sc2?.total ?? '—'}/100 · ${a2.strategy} · ${a2.city ?? a2.geo} · GDV €${a2.gdv} · ask €${a2.ask}`, leadUrl: 'https://cobuildy.com/admin' }, row.id)
     return json({ booked: true, start: new Date(start).toISOString(), token: row.cancel_token, meet: event?.meet ?? null, synced: !!event })
   }
   return json({ error: 'action' }, 400)
