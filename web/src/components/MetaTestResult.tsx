@@ -6,15 +6,15 @@ import { privacyHref } from '../i18n'
 import { fallbackFeedback, type Feedback } from '../lib/feedbackFallback'
 import type { Complete } from '../lib/funnel'
 
-interface Slots { allowed: boolean; duration: number; connected: boolean; calendarOk: boolean; slots: string[]; booking: { start: string; token: string; meet: string | null } | null }
-interface Done { start: string; token: string; meet: string | null; synced: boolean }
+interface Slots { allowed: boolean; duration: number; connected: boolean; calendarOk: boolean; slots: string[]; booking: { start: string; token: string; meet: string | null; email?: string } | null }
+interface Done { start: string; token: string; meet: string | null; synced: boolean; email?: string }
 const call = async <T,>(body: Record<string, unknown>): Promise<T | null> => {
   const { data, error } = await supabase.functions.invoke('funnel-call', { body })
   return error ? null : (data as T)
 }
 const zone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone } catch { return 'UTC' } }
 
-/** /meta-test only: the AI assessment, Pedro, and the booking of a call on the same screen. */
+/** /meta-test only: the call booking first (so it is never pushed off screen), then the AI assessment. */
 export function MetaTestResult({ sid, lang, answers, who, onSkip }: { sid: string; lang: Lang; answers: Complete; who: { name: string; phone: string }; onSkip: () => void }) {
   const L = TEST[lang]
   // Portuguese-speaking leads talk to João, everyone else to Pedro. The server picks the calendar by the same rule.
@@ -38,7 +38,7 @@ export function MetaTestResult({ sid, lang, answers, who, onSkip }: { sid: strin
   }, [sid, lang]) // eslint-disable-line react-hooks/exhaustive-deps
   const loadSlots = () => call<Slots>({ action: 'slots', id: sid }).then(r => {
     setSlots(r)
-    if (r?.booking) setDone({ start: r.booking.start, token: r.booking.token, meet: r.booking.meet, synced: r.connected })
+    if (r?.booking) setDone({ start: r.booking.start, token: r.booking.token, meet: r.booking.meet, synced: r.connected, email: r.booking.email })
   })
   useEffect(() => { void loadSlots() }, [sid]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -78,19 +78,6 @@ export function MetaTestResult({ sid, lang, answers, who, onSkip }: { sid: strin
 
   return (
     <>
-      <section className="fn-result" aria-label={L.fbTitle}>
-        <h2>{L.fbTitle}</h2>
-        {fb === undefined && <p className="fn-fine" role="status">{L.fbLoading}</p>}
-        {fb && <div className="fn-fb">
-          <p><b>{fb.headline}</b></p>
-          <p>{fb.summary}</p>
-          {fb.strengths.length > 0 && <><h3>{L.strengths}</h3><ul className="fn-list ok">{fb.strengths.map(x => <li key={x}>{x}</li>)}</ul></>}
-          {fb.gaps.length > 0 && <><h3>{L.gaps}</h3><ul className="fn-list gap">{fb.gaps.map(x => <li key={x}>{x}</li>)}</ul></>}
-          {fb.steps.length > 0 && <><h3>{L.steps}</h3><ol className="fn-list">{fb.steps.map(x => <li key={x}>{x}</li>)}</ol></>}
-          <p className="fn-fine">{fb.lang ? L.fbNote : L.fbNoteAuto}</p>
-        </div>}
-      </section>
-
       <section className="fn-result fn-pedro" aria-label={L.pedroHi(first)}>
         <div className="fn-host">
           {photo ? <img src={host.photo} alt={host.name} width={64} height={64} onError={() => setPhoto(false)} /> : <span className="fn-avatar" aria-hidden="true">{host.name[0]}</span>}
@@ -102,7 +89,7 @@ export function MetaTestResult({ sid, lang, answers, who, onSkip }: { sid: strin
           <div className="fn-done" role="status">
             <h3>{L.doneTitle}</h3>
             <p><b>{L.doneWhen(`${fmtDay(done.start)}, ${fmtTime(done.start)}`, tz)}</b></p>
-            <p>{done.synced ? L.doneInvite(email || '…') : L.doneManual(email || '…')}</p>
+            <p>{done.synced ? L.doneInvite(email || done.email || '…') : L.doneManual(email || done.email || '…')}</p>
             {done.meet && <p><a href={done.meet} target="_blank" rel="noopener">{L.meet}</a></p>}
             <button type="button" className="fn-link" disabled={busy} onClick={() => void change()}>{busy ? L.changing : L.change}</button>
           </div>
@@ -130,6 +117,19 @@ export function MetaTestResult({ sid, lang, answers, who, onSkip }: { sid: strin
             </form>
           )}
         <button type="button" className="fn-link" onClick={onSkip}>{L.skip}</button>
+      </section>
+
+      <section className="fn-result" aria-label={L.fbTitle}>
+        <h2>{L.fbTitle}</h2>
+        {fb === undefined && <p className="fn-fine" role="status">{L.fbLoading}</p>}
+        {fb && <div className="fn-fb">
+          <p><b>{fb.headline}</b></p>
+          <p>{fb.summary}</p>
+          {fb.strengths.length > 0 && <><h3>{L.strengths}</h3><ul className="fn-list ok">{fb.strengths.map(x => <li key={x}>{x}</li>)}</ul></>}
+          {fb.gaps.length > 0 && <><h3>{L.gaps}</h3><ul className="fn-list gap">{fb.gaps.map(x => <li key={x}>{x}</li>)}</ul></>}
+          {fb.steps.length > 0 && <><h3>{L.steps}</h3><ol className="fn-list">{fb.steps.map(x => <li key={x}>{x}</li>)}</ol></>}
+          <p className="fn-fine">{fb.lang ? L.fbNote : L.fbNoteAuto}</p>
+        </div>}
       </section>
     </>
   )

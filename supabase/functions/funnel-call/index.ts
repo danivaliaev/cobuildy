@@ -59,7 +59,7 @@ Deno.serve(async req => {
   const host = gcal.hostFor(lang)
 
   if (action === 'feedback') {
-    if (s.feedback) return json({ feedback: s.feedback })
+    if (s.feedback && s.feedback.lang === lang) return json({ feedback: s.feedback }) // one written in another language is made again
     const f = await makeFeedback(answers, lang)
     if (f) await db.from('funnel_sessions').update({ feedback: { ...f, lang }, feedback_at: new Date().toISOString() }).eq('id', id)
     return json({ feedback: f ? { ...f, lang } : null })
@@ -68,9 +68,9 @@ Deno.serve(async req => {
   if (action === 'slots') {
     const cfg = await config()
     if (cfg.qualified_only && !isQualified(answers)) return json({ allowed: false, slots: [] })
-    const { data: mine } = await db.from('call_bookings').select('starts_at, cancel_token, meet_url').eq('session_id', id).eq('status', 'confirmed').maybeSingle()
+    const { data: mine } = await db.from('call_bookings').select('starts_at, cancel_token, meet_url, email').eq('session_id', id).eq('status', 'confirmed').maybeSingle()
     const { starts, calendarOk } = await slotsFor(cfg, host)
-    return json({ allowed: true, tz: cfg.tz, duration: cfg.duration_min, host: gcal.HOSTS[host].name, connected: gcal.connected(host), calendarOk, slots: starts.map(t => new Date(t).toISOString()), booking: mine ? { start: mine.starts_at, token: mine.cancel_token, meet: mine.meet_url } : null })
+    return json({ allowed: true, tz: cfg.tz, duration: cfg.duration_min, host: gcal.HOSTS[host].name, connected: gcal.connected(host), calendarOk, slots: starts.map(t => new Date(t).toISOString()), booking: mine ? { start: mine.starts_at, token: mine.cancel_token, meet: mine.meet_url, email: mine.email } : null })
   }
 
   if (action === 'book') {
