@@ -11,18 +11,19 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
 
-const HOST_MAIL: Record<gcal.HostId, { to: string; lang: string; tz: string }> = {
-  pedro: { to: Deno.env.get('PEDRO_EMAIL') ?? 'ppacios@cobuildy.com', lang: 'es', tz: 'Europe/Madrid' },
-  joao: { to: Deno.env.get('JOAO_EMAIL') ?? 'joaoloureiro@cobuildy.com', lang: 'pt', tz: 'Europe/Lisbon' },
+const HOST_MAIL: Record<gcal.HostId, { to: string; lang: string; tz: string; copies: string[] }> = {
+  pedro: { to: Deno.env.get('PEDRO_EMAIL') ?? 'ppacios@cobuildy.com', lang: 'es', tz: 'Europe/Madrid', copies: [] },
+  joao: { to: Deno.env.get('JOAO_EMAIL') ?? 'joaoloureiro@cobuildy.com', lang: 'pt', tz: 'Europe/Lisbon', copies: ['dv@cobuildy.com'] },
 }
-/** Tell the host about a new booking (Google does not email the organiser of their own event). Never breaks the booking. */
+/** Tell the host about a new booking (Google does not email the organiser of their own event), and send a copy to anyone who follows that host. Never breaks the booking. */
 async function notifyHost(host: gcal.HostId, data: Record<string, unknown>, bookingId: string) {
   const h = HOST_MAIL[host]
-  const p = fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/send-email`, {
+  const send = (to: string, lang: string, key: string) => fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/send-email`, {
     method: 'POST', signal: AbortSignal.timeout(15_000),
     headers: { authorization: `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ template: 'host_booking', to: h.to, lang: h.lang, data: { ...data, tz: h.tz }, dedupe_key: `host_booking:${bookingId}`, ref_type: 'call_booking', ref_id: bookingId }),
-  }).then(async (r) => { if (!r.ok) console.error('host email', r.status, await r.text()) }).catch((e) => console.error('host email', String(e)))
+    body: JSON.stringify({ template: 'host_booking', to, lang, data: { ...data, tz: h.tz }, dedupe_key: `host_booking:${bookingId}:${key}`, ref_type: 'call_booking', ref_id: bookingId }),
+  }).then(async (r) => { if (!r.ok) console.error('host email', to, r.status, await r.text()) }).catch((e) => console.error('host email', to, String(e)))
+  const p = Promise.all([send(h.to, h.lang, 'host'), ...h.copies.map((c) => send(c, 'en', `copy:${c}`))])
   // @ts-ignore EdgeRuntime exists on Supabase edge functions: keep the work alive after the response
   try { EdgeRuntime.waitUntil(p) } catch { await p }
 }
