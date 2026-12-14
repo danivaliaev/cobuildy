@@ -17,10 +17,12 @@ import {
 
 type Step = 'strategy' | 'geo' | 'stage' | 'gdv' | 'ask' | 'equity' | 'permit'
 const STEPS: Step[] = ['strategy', 'geo', 'stage', 'gdv', 'ask', 'equity', 'permit']
-/** `variant="test"` is /meta-test: the same questions, then an AI assessment and a call booked with Pedro. It never fires Meta events and its leads are tagged entry=meta-test. */
+/** `variant="test"` is /meta-test: the same questions, then an AI assessment and a call booked with Pedro (Spanish, English) or João (Portuguese). It tracks exactly like /meta (pixel and server events, same ids) and adds a Schedule event when a call is booked. Its leads are tagged entry=meta-test.
+ *  Opening any address with ?notrack=1 turns tracking off for that browser tab, for internal tests. */
 export function Funnel({ variant = 'meta' }: { variant?: 'meta' | 'test' }) {
   const isTest = variant === 'test'
-  const track: typeof trackEvent = (...a) => { if (!isTest) trackEvent(...a) }
+  const muted = useMemo(() => { try { if (new URLSearchParams(window.location.search).get('notrack') === '1') sessionStorage.setItem('cb.notrack', '1'); return sessionStorage.getItem('cb.notrack') === '1' } catch { return false } }, [])
+  const track: typeof trackEvent = (...a) => { if (!muted) trackEvent(...a) }
   const lang = useLang()
   const L = FUNNEL[lang]
   const eur = (n: number) => eurFor(n, lang)
@@ -49,7 +51,7 @@ export function Funnel({ variant = 'meta' }: { variant?: 'meta' | 'test' }) {
   useEffect(() => {
     document.title = L.title
     const m = document.createElement('meta'); m.name = 'robots'; m.content = 'noindex'; document.head.appendChild(m)
-    if (!isTest && getConsent() === 'granted') { initPixelReal(); track('ViewContent') }
+    if (!muted && getConsent() === 'granted') { initPixelReal(); track('ViewContent') }
     void save(sid, { step: 0, source: { ...trafficSource(), entry: isTest ? 'meta-test' : 'meta', lang } })
     void loadPlaces().then(setPlaces, () => setPlaces(null))
     void supabase.rpc('funnel_stats').then(({ data }) => { const n = (data as { investors?: number } | null)?.investors; if (typeof n === 'number' && n > 0) setInvestors(n) })
@@ -97,7 +99,7 @@ export function Funnel({ variant = 'meta' }: { variant?: 'meta' | 'test' }) {
     track('Lead', false, { content_name: `funnel_${lang}`, value: q ? 1 : 0, currency: 'EUR', score: sc, qualified: q }, `${sid}-lead`)
     if (q) track('QualifiedLead', true, { score: sc }, `${sid}-qlead`)
     // Server-side twin of the same events (deduplicated by event id). It reads the answers from the database and only runs when marketing cookies were accepted.
-    if (!isTest && getConsent() === 'granted') {
+    if (!muted && getConsent() === 'granted') {
       void supabase.functions.invoke('meta-capi', { body: { id: sid, url: window.location.href.split('#')[0], ...metaCookies() } }).then(() => undefined, () => undefined)
     }
     finish(a, { name: n, phone: ph })
@@ -262,7 +264,11 @@ export function Funnel({ variant = 'meta' }: { variant?: 'meta' | 'test' }) {
               <p className="fn-fine">{L.unlockFine}</p></>}
             </section>
           )}
-          {isTest && phase === 'result' && result && who && complete(a) && <MetaTestResult sid={sid} lang={lang} answers={a} who={who} onSkip={() => void unlock()} />}
+          {isTest && phase === 'result' && result && who && complete(a) && <MetaTestResult sid={sid} lang={lang} answers={a} who={who} onSkip={() => void unlock()} onBooked={() => {
+            const q = qualified(a), sc = score(a).total
+            track('Schedule', false, { content_name: `call_${lang}`, score: sc, qualified: q }, `${sid}-schedule`)
+            if (!muted && getConsent() === 'granted') void supabase.functions.invoke('meta-capi', { body: { id: sid, event: 'schedule', url: window.location.href.split('#')[0], ...metaCookies() } }).then(() => undefined, () => undefined)
+          }} />}
           <div ref={endRef} />
         </div>
         </div>
@@ -271,7 +277,7 @@ export function Funnel({ variant = 'meta' }: { variant?: 'meta' | 'test' }) {
         <span>{L.footer}</span>
         <a href={privacyHref(lang)}>{L.footerLink}</a>
       </footer>
-      {!asked && <ConsentBanner lang={lang} onChoose={granted => { setAsked(true); if (granted && !isTest) { initPixelReal(); track('ViewContent') } }} />}
+      {!asked && <ConsentBanner lang={lang} onChoose={granted => { setAsked(true); if (granted && !muted) { initPixelReal(); track('ViewContent') } }} />}
     </div>
   )
 }

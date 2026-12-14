@@ -15,7 +15,7 @@ const call = async <T,>(body: Record<string, unknown>): Promise<T | null> => {
 const zone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone } catch { return 'UTC' } }
 
 /** /meta-test only: the call booking first (so it is never pushed off screen), then the AI assessment. */
-export function MetaTestResult({ sid, lang, answers, who, onSkip }: { sid: string; lang: Lang; answers: Complete; who: { name: string; phone: string }; onSkip: () => void }) {
+export function MetaTestResult({ sid, lang, answers, who, onSkip, onBooked }: { sid: string; lang: Lang; answers: Complete; who: { name: string; phone: string }; onSkip: () => void; onBooked?: () => void }) {
   const L = TEST[lang]
   // Portuguese-speaking leads talk to João, everyone else to Pedro. The server picks the calendar by the same rule.
   const host = lang === 'pt' ? { name: 'João', photo: '/joao.jpg' } : { name: 'Pedro', photo: '/pedro.jpg' }
@@ -67,6 +67,7 @@ export function MetaTestResult({ sid, lang, answers, who, onSkip }: { sid: strin
       return
     }
     setDone({ start: data.start, token: data.token, meet: data.meet, synced: data.synced })
+    onBooked?.()
   }
   async function change() {
     if (!done) return

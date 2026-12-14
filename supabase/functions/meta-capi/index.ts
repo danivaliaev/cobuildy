@@ -1,7 +1,7 @@
-// Sends the funnel's Lead (and QualifiedLead) to Meta's Conversions API, the server-side twin of the browser pixel events.
+// Sends the funnel's Lead, QualifiedLead and (for a booked call) Schedule to Meta's Conversions API, the server-side twin of the browser pixel events.
 // Safe by design: it is inert until META_CAPI_TOKEN is set; it reads name, phone and answers from the database (never from the request);
 // it sends each event once per session; the browser only calls it after the visitor accepted marketing cookies.
-// The browser sends the same event ids (<session>-lead, <session>-qlead), so Meta counts each event once.
+// The browser sends the same event ids (<session>-lead, <session>-qlead, <session>-schedule), so Meta counts each event once.
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 
@@ -63,11 +63,21 @@ Deno.serve(async req => {
   const events: unknown[] = []
   const stamp: Record<string, string> = {}
   const now = new Date().toISOString()
-  if (!s.capi_lead_at) {
+  const wantSchedule = body.event === 'schedule'
+  if (wantSchedule) {
+    const { data: bk } = await db.from('call_bookings').select('email').eq('session_id', id).eq('status', 'confirmed').maybeSingle()
+    if (!bk) return json({ sent: false, reason: 'no booking' })
+    if (!s.capi_schedule_at) {
+      const em = String(bk.email ?? '').trim().toLowerCase()
+      if (em) (user_data as Record<string, unknown>).em = [await sha256(em)]
+      events.push({ ...base, event_name: 'Schedule', event_id: `${id}-schedule`, custom_data: { content_name: `call_${lang}`, score: s.score ?? undefined, qualified: isQualified } })
+      stamp.capi_schedule_at = now
+    }
+  } else if (!s.capi_lead_at) {
     events.push({ ...base, event_name: 'Lead', event_id: `${id}-lead`, custom_data: { content_name: `funnel_${lang}`, value: isQualified ? 1 : 0, currency: 'EUR', score: s.score ?? undefined, qualified: isQualified } })
     stamp.capi_lead_at = now
   }
-  if (isQualified && !s.capi_qualified_at) {
+  if (!wantSchedule && isQualified && !s.capi_qualified_at) {
     events.push({ ...base, event_name: 'QualifiedLead', event_id: `${id}-qlead`, custom_data: { score: s.score ?? undefined } })
     stamp.capi_qualified_at = now
   }
