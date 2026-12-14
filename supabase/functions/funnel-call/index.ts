@@ -1,4 +1,4 @@
-// /meta-test backend: the AI assessment, the free slots on Pedro's calendar, booking and cancelling.
+// /meta-test backend: the AI assessment, the free slots on the host's calendar (Pedro, or João for Portuguese), booking and cancelling.
 // Public (no login): a visitor is known by the id of their funnel session, and can only touch that session.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { freeSlots, isQualified, localDay, score, type Answers, type Config, type Span } from './calc.ts'
@@ -10,7 +10,6 @@ const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { sta
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
-const HOST = Deno.env.get('PEDRO_NAME') ?? 'Pedro'
 
 async function config(): Promise<Config & { qualified_only: boolean }> {
   const { data } = await db.from('booking_config').select('*').eq('id', 1).single()
@@ -20,15 +19,15 @@ async function session(id: string) {
   const { data } = await db.from('funnel_sessions').select('*').eq('id', id).maybeSingle()
   return data && data.step >= 8 && data.phone ? data : null
 }
-/** Free start times (epoch ms) for a visitor: Pedro's calendar and our own bookings both count as busy. */
-async function slotsFor(cfg: Config) {
+/** Free start times (epoch ms) for a visitor: the host's calendar and our own bookings both count as busy. */
+async function slotsFor(cfg: Config, host: gcal.HostId) {
   const now = Date.now()
   const to = now + (cfg.horizon_days + 2) * 86400000
-  const { data: rows } = await db.from('call_bookings').select('starts_at, ends_at').eq('status', 'confirmed').gte('ends_at', new Date(now).toISOString())
+  const { data: rows } = await db.from('call_bookings').select('starts_at, ends_at').eq('status', 'confirmed').eq('host', host).gte('ends_at', new Date(now).toISOString())
   const own: Span[] = (rows ?? []).map(r => ({ start: Date.parse(r.starts_at), end: Date.parse(r.ends_at) }))
   let theirs: Span[] = []
   let calendarOk = true
-  try { theirs = await gcal.busy(now, to) } catch (e) { console.error(String(e)); calendarOk = false }
+  try { theirs = await gcal.busy(host, now, to) } catch (e) { console.error(String(e)); calendarOk = false }
   const booked: Record<string, number> = {}
   for (const s of own) booked[localDay(s.start, cfg.tz)] = (booked[localDay(s.start, cfg.tz)] ?? 0) + 1
   // if Google cannot be read, offer nothing rather than risk a double booking
@@ -46,9 +45,9 @@ Deno.serve(async req => {
   if (action === 'cancel') {
     const token = typeof b.token === 'string' && UUID.test(b.token) ? b.token : null
     if (!token) return json({ error: 'bad token' }, 400)
-    const { data: bk } = await db.from('call_bookings').update({ status: 'cancelled', cancelled_at: new Date().toISOString() }).eq('cancel_token', token).eq('status', 'confirmed').select('gcal_event_id').maybeSingle()
+    const { data: bk } = await db.from('call_bookings').update({ status: 'cancelled', cancelled_at: new Date().toISOString() }).eq('cancel_token', token).eq('status', 'confirmed').select('gcal_event_id, host').maybeSingle()
     if (!bk) return json({ cancelled: false })
-    if (bk.gcal_event_id) { try { await gcal.deleteEvent(bk.gcal_event_id) } catch (e) { console.error(String(e)) } }
+    if (bk.gcal_event_id) { try { await gcal.deleteEvent(bk.host as gcal.HostId, bk.gcal_event_id) } catch (e) { console.error(String(e)) } }
     return json({ cancelled: true })
   }
 
@@ -57,6 +56,7 @@ Deno.serve(async req => {
   if (!s) return json({ error: 'no lead' }, 404)
   const answers = (s.answers ?? {}) as Answers
   const lang = ['en', 'es', 'pt'].includes(String(b.lang)) ? String(b.lang) : 'en'
+  const host = gcal.hostFor(lang)
 
   if (action === 'feedback') {
     if (s.feedback) return json({ feedback: s.feedback })
@@ -69,8 +69,8 @@ Deno.serve(async req => {
     const cfg = await config()
     if (cfg.qualified_only && !isQualified(answers)) return json({ allowed: false, slots: [] })
     const { data: mine } = await db.from('call_bookings').select('starts_at, cancel_token, meet_url').eq('session_id', id).eq('status', 'confirmed').maybeSingle()
-    const { starts, calendarOk } = await slotsFor(cfg)
-    return json({ allowed: true, tz: cfg.tz, duration: cfg.duration_min, host: HOST, connected: gcal.connected, calendarOk, slots: starts.map(t => new Date(t).toISOString()), booking: mine ? { start: mine.starts_at, token: mine.cancel_token, meet: mine.meet_url } : null })
+    const { starts, calendarOk } = await slotsFor(cfg, host)
+    return json({ allowed: true, tz: cfg.tz, duration: cfg.duration_min, host: gcal.HOSTS[host].name, connected: gcal.connected(host), calendarOk, slots: starts.map(t => new Date(t).toISOString()), booking: mine ? { start: mine.starts_at, token: mine.cancel_token, meet: mine.meet_url } : null })
   }
 
   if (action === 'book') {
@@ -81,18 +81,18 @@ Deno.serve(async req => {
     if (!Number.isFinite(start)) return json({ error: 'start' }, 400)
     const cfg = await config()
     if (cfg.qualified_only && !isQualified(answers)) return json({ error: 'not available' }, 403)
-    const { starts } = await slotsFor(cfg)
+    const { starts } = await slotsFor(cfg, host)
     if (!starts.includes(start)) return json({ error: 'taken' }, 409)
     const end = start + cfg.duration_min * 60000
     const visitorTz = typeof b.tz === 'string' ? b.tz.slice(0, 60) : null
     // one active booking per visitor: a new choice replaces the old one
-    const { data: old } = await db.from('call_bookings').update({ status: 'cancelled', cancelled_at: new Date().toISOString() }).eq('session_id', id).eq('status', 'confirmed').select('gcal_event_id').maybeSingle()
+    const { data: old } = await db.from('call_bookings').update({ status: 'cancelled', cancelled_at: new Date().toISOString() }).eq('session_id', id).eq('status', 'confirmed').select('gcal_event_id, host').maybeSingle()
     const { data: row, error } = await db.from('call_bookings').insert({
-      session_id: id, starts_at: new Date(start).toISOString(), ends_at: new Date(end).toISOString(), email, name: s.name, phone: s.phone, lang, visitor_tz: visitorTz,
+      session_id: id, starts_at: new Date(start).toISOString(), ends_at: new Date(end).toISOString(), email, name: s.name, phone: s.phone, lang, host, visitor_tz: visitorTz,
     }).select('id, cancel_token').single()
     if (error || !row) return json({ error: 'taken' }, 409) // the unique index on the start time: someone was a moment faster
     let event: { id: string; meet: string | null } | null = null
-    if (gcal.connected) {
+    if (gcal.connected(host)) {
       const sc = score(answers)
       const a = answers
       const desc = [
@@ -101,16 +101,16 @@ Deno.serve(async req => {
         `GDV €${a.gdv} · ask €${a.ask} · own equity €${a.equity}`,
         s.feedback?.headline ? `\nAssessment shown to the lead: ${s.feedback.headline}` : '', '', `Full answers: https://cobuildy.com/admin`,
       ].join('\n')
-      try { event = await gcal.createEvent({ startMs: start, endMs: end, summary: `Cobuildy · ${s.name}`, description: desc, attendee: email, requestId: row.id }) }
+      try { event = await gcal.createEvent(host, { startMs: start, endMs: end, summary: `Cobuildy · ${s.name}`, description: desc, attendee: email, requestId: row.id }) }
       catch (e) {
         console.error(String(e))
-        await db.from('call_bookings').delete().eq('id', row.id) // do not keep a booking Pedro cannot see
+        await db.from('call_bookings').delete().eq('id', row.id) // do not keep a booking the host cannot see
         if (old?.gcal_event_id) { /* the old call is already released in the database; leave its calendar event as is */ }
         return json({ error: 'calendar' }, 502)
       }
       await db.from('call_bookings').update({ gcal_event_id: event.id, meet_url: event.meet, synced: true }).eq('id', row.id)
     }
-    if (old?.gcal_event_id) { try { await gcal.deleteEvent(old.gcal_event_id) } catch (e) { console.error(String(e)) } }
+    if (old?.gcal_event_id) { try { await gcal.deleteEvent(old.host as gcal.HostId, old.gcal_event_id) } catch (e) { console.error(String(e)) } }
     return json({ booked: true, start: new Date(start).toISOString(), token: row.cancel_token, meet: event?.meet ?? null, synced: !!event })
   }
   return json({ error: 'action' }, 400)

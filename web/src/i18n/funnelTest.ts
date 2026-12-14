@@ -35,7 +35,7 @@ export const TEST: Record<Lang, TestText> = {
   pt: {
     fbTitle: 'O seu projeto, como um investidor o veria', fbNote: 'Uma primeira avaliação escrita por IA a partir das suas respostas. Não é aconselhamento de investimento nem promete financiamento.', fbNoteAuto: 'Uma primeira avaliação calculada a partir das suas respostas. Não é aconselhamento de investimento nem promete financiamento.', fbLoading: 'A escrever a sua avaliação…',
     strengths: 'O que funciona', gaps: 'O que reforçar', steps: 'Próximos passos',
-    pedroHi: first => `Olá ${first}, sou o Pedro.`, pedroBody: 'Terei todo o gosto em conversar consigo sobre como podemos ajudar com o seu projeto. Escolha a hora que lhe convier e vemos juntos.', pedroRole: 'Cobuildy',
+    pedroHi: first => `Olá ${first}, sou o João.`, pedroBody: 'Terei todo o gosto em conversar consigo sobre como podemos ajudar com o seu projeto. Escolha a hora que lhe convier e vemos juntos.', pedroRole: 'Cobuildy',
     callTitle: min => `Marque uma videochamada de ${min} minutos`, pickDay: 'Dia', pickTime: 'Hora', zone: tz => `Horas no seu fuso horário (${tz})`,
     emailLabel: 'O seu email, para o convite', emailPh: 'nome@empresa.com', emailBad: 'Introduza um email válido.', book: 'Marcar a chamada', booking: 'A marcar…',
     taken: 'Essa hora acabou de ser ocupada. Escolha outra.', failed: 'Não foi possível marcar essa hora. Tente novamente dentro de instantes.', noSlots: phone => `Não há horas livres esta semana. O Pedro contactará o ${phone}.`, loadingSlots: 'A carregar horas livres…',

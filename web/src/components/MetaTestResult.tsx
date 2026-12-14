@@ -17,6 +17,8 @@ const zone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZo
 /** /meta-test only: the AI assessment, Pedro, and the booking of a call on the same screen. */
 export function MetaTestResult({ sid, lang, answers, who, onSkip }: { sid: string; lang: Lang; answers: Complete; who: { name: string; phone: string }; onSkip: () => void }) {
   const L = TEST[lang]
+  // Portuguese-speaking leads talk to João, everyone else to Pedro. The server picks the calendar by the same rule.
+  const host = lang === 'pt' ? { name: 'João', photo: '/joao.jpg' } : { name: 'Pedro', photo: '/pedro.jpg' }
   const tz = useMemo(zone, [])
   const [fb, setFb] = useState<Feedback | null | undefined>(undefined) // undefined = loading
   const [slots, setSlots] = useState<Slots | null | undefined>(undefined)
@@ -91,8 +93,8 @@ export function MetaTestResult({ sid, lang, answers, who, onSkip }: { sid: strin
 
       <section className="fn-result fn-pedro" aria-label={L.pedroHi(first)}>
         <div className="fn-host">
-          {photo ? <img src="/pedro.jpg" alt="Pedro" width={64} height={64} onError={() => setPhoto(false)} /> : <span className="fn-avatar" aria-hidden="true">P</span>}
-          <div><h2>{L.pedroHi(first)}</h2><span className="fn-fine">Pedro · {L.pedroRole}</span></div>
+          {photo ? <img src={host.photo} alt={host.name} width={64} height={64} onError={() => setPhoto(false)} /> : <span className="fn-avatar" aria-hidden="true">{host.name[0]}</span>}
+          <div><h2>{L.pedroHi(first)}</h2><span className="fn-fine">{host.name} · {L.pedroRole}</span></div>
         </div>
         <p>{L.pedroBody}</p>
 
