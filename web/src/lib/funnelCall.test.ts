@@ -10,6 +10,7 @@ describe('funnel-call calc', () => {
       { strategy: 'land', stage: 'licensed', permit: 'granted', gdv: 1.8e6, ask: 9e5, equity: 4e5 },
       { strategy: 'land', stage: 'reserved', permit: 'process', gdv: 3e6, ask: 2e6, equity: 5e5 },
       { strategy: 'refurb', stage: 'identified', permit: 'none', gdv: 4e5, ask: 4e5, equity: 0 },
+      { strategy: 'land', stage: 'licensed', permit: 'granted', gdv: 9e5, ask: 4e5, equity: 2e5 },
       { strategy: 'wip', stage: 'near', permit: 'notreq', gdv: 9e6, ask: 3e6, equity: 2e6 },
     ] as const
     for (const c of cases) expect(score(c)!.total).toBe(webScore({ ...c, geo: 'MAD' } as never).total)

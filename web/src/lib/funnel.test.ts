@@ -36,6 +36,11 @@ describe('score', () => {
   it('stays within 0–100 even when sales value is below cost', () => {
     const s = score({ ...base, gdv: 1_000_000 }); expect(s.parts.margin).toBe(0); expect(s.total).toBeGreaterThanOrEqual(0)
   })
+  it('a capital need below EUR 500k caps the score at 40', () => {
+    const s = score({ ...base, ask: 400_000, equity: 200_000, gdv: 900_000 })
+    expect(s.parts).toEqual({ stage: 25, permits: 25, equity: 25, margin: 25 }); expect(s.total).toBe(40)
+    expect(score({ ...base, ask: 500_000, equity: 250_000, gdv: 900_000 }).total).toBe(100)
+  })
   it('numbers: cost is capital plus equity', () => {
     const n = numbers(base); expect(n.cost).toBe(7_000_000); expect(n.ltc).toBeCloseTo(0.714, 3)
   })

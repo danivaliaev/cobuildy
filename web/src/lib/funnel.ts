@@ -99,8 +99,12 @@ export function score(a: Complete): { total: number; parts: { stage: number; per
   const permits = PERMITS.find(p => p.v === a.permit)?.pts ?? 0
   const equity = Math.round(25 * Math.min(1, Math.max(0, n.equityShare) / 0.3))
   const margin = Math.round(25 * Math.min(1, Math.max(0, n.margin) / 0.2))
-  return { total: stage + permits + equity + margin, parts: { stage, permits, equity, margin } }
+  const raw = stage + permits + equity + margin
+  // We do not raise less than the minimum ask, so such a project cannot score above BELOW_MIN_ASK_CAP.
+  const total = a.ask < QUALIFIED_MIN_ASK ? Math.min(raw, BELOW_MIN_ASK_CAP) : raw
+  return { total, parts: { stage, permits, equity, margin } }
 }
+export const BELOW_MIN_ASK_CAP = 40
 
 export type VerdictKey = 'good' | 'moderate' | 'early'
 export const verdictKey = (total: number): VerdictKey => (total >= 75 ? 'good' : total >= 50 ? 'moderate' : 'early')
