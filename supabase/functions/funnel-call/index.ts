@@ -11,9 +11,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
 
-const HOST_MAIL: Record<gcal.HostId, { to: string; lang: string; tz: string; copies: string[] }> = {
-  pedro: { to: Deno.env.get('PEDRO_EMAIL') ?? 'ppacios@cobuildy.com', lang: 'es', tz: 'Europe/Madrid', copies: [] },
-  joao: { to: Deno.env.get('JOAO_EMAIL') ?? 'joaoloureiro@cobuildy.com', lang: 'pt', tz: 'Europe/Lisbon', copies: ['dv@cobuildy.com'] },
+const HOST_MAIL: Record<gcal.HostId, { to: string; lang: string; tz: string; copies: string[]; fullName: string }> = {
+  pedro: { fullName: 'Pedro', to: Deno.env.get('PEDRO_EMAIL') ?? 'ppacios@cobuildy.com', lang: 'es', tz: 'Europe/Madrid', copies: [] },
+  joao: { fullName: 'João Loureiro', to: Deno.env.get('JOAO_EMAIL') ?? 'joaoloureiro@cobuildy.com', lang: 'pt', tz: 'Europe/Lisbon', copies: ['dv@cobuildy.com'] },
 }
 /** Tell the host about a new booking (Google does not email the organiser of their own event), and send a copy to anyone who follows that host. Never breaks the booking. */
 async function notifyHost(host: gcal.HostId, data: Record<string, unknown>, bookingId: string) {
@@ -24,6 +24,17 @@ async function notifyHost(host: gcal.HostId, data: Record<string, unknown>, book
     body: JSON.stringify({ template: 'host_booking', to, lang, data: { ...data, tz: h.tz }, dedupe_key: `host_booking:${bookingId}:${key}`, ref_type: 'call_booking', ref_id: bookingId }),
   }).then(async (r) => { if (!r.ok) console.error('host email', to, r.status, await r.text()) }).catch((e) => console.error('host email', to, String(e)))
   const p = Promise.all([send(h.to, h.lang, 'host'), ...h.copies.map((c) => send(c, 'en', `copy:${c}`))])
+  // @ts-ignore EdgeRuntime exists on Supabase edge functions: keep the work alive after the response
+  try { EdgeRuntime.waitUntil(p) } catch { await p }
+}
+
+/** Confirmation to the lead: when, with whom, the Meet link. In the lead's language, from hello@. Never breaks the booking. */
+async function notifyLead(host: gcal.HostId, lang: string, data: Record<string, unknown>, bookingId: string) {
+  const p = fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/send-email`, {
+    method: 'POST', signal: AbortSignal.timeout(15_000),
+    headers: { authorization: `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ template: 'lead_booking', to: data.email, lang, from_kind: 'hello', data: { ...data, hostName: HOST_MAIL[host].fullName }, dedupe_key: `lead_booking:${bookingId}`, ref_type: 'call_booking', ref_id: bookingId }),
+  }).then(async (r) => { if (!r.ok) console.error('lead email', r.status, await r.text()) }).catch((e) => console.error('lead email', String(e)))
   // @ts-ignore EdgeRuntime exists on Supabase edge functions: keep the work alive after the response
   try { EdgeRuntime.waitUntil(p) } catch { await p }
 }
@@ -145,6 +156,7 @@ Deno.serve(async req => {
     const a2 = answers, sc2 = score(a2)
     await notifyHost(host, { name: s.name, phone: s.phone, email, startsAt: new Date(start).toISOString(), meet: event?.meet ?? '',
       summary: `Score ${sc2?.total ?? '—'}/100 · ${a2.strategy} · ${a2.city ?? a2.geo} · GDV €${a2.gdv} · ask €${a2.ask}`, leadUrl: 'https://cobuildy.com/admin' }, row.id)
+    await notifyLead(host, lang, { name: s.name, email, startsAt: new Date(start).toISOString(), tz: visitorTz ?? HOST_MAIL[host].tz, durationMin: cfg.duration_min, meet: event?.meet ?? '' }, row.id)
     return json({ booked: true, start: new Date(start).toISOString(), token: row.cancel_token, meet: event?.meet ?? null, synced: !!event })
   }
   return json({ error: 'action' }, 400)

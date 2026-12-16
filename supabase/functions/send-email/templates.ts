@@ -52,6 +52,35 @@ function hostBooking(lang: Lang, d: Record<string, unknown>): Rendered {
   return { subject: c.subject(name, when), html, text }
 }
 
+const LEAD = {
+  es: { title: 'Tu llamada con Cobuildy está confirmada', intro: (n: string) => `Hola${n ? ' ' + n : ''}, gracias por contarnos tu proyecto. Tu llamada está reservada y te esperamos.`, when: 'Cuándo', dur: 'Duración', min: (m: number) => `${m} minutos`, who: 'Con', where: 'Dónde', meetRow: 'Videollamada (Google Meet)', cta: 'Entrar en la videollamada', subject: (w: string) => `Tu llamada con Cobuildy: ${w}`, footer: 'Si necesitas cambiar la hora o tienes alguna duda, responde a este correo. Cobuildy · cobuildy.com' },
+  pt: { title: 'A sua chamada com a Cobuildy está marcada', intro: (n: string) => `Olá${n ? ' ' + n : ''}, obrigado por nos ter contado o seu projeto. A sua chamada está marcada e estamos à sua espera.`, when: 'Quando', dur: 'Duração', min: (m: number) => `${m} minutos`, who: 'Com', where: 'Onde', meetRow: 'Videochamada (Google Meet)', cta: 'Entrar na videochamada', subject: (w: string) => `A sua chamada com a Cobuildy: ${w}`, footer: 'Se precisar de alterar a hora ou tiver alguma dúvida, responda a este email. Cobuildy · cobuildy.com' },
+  en: { title: 'Your call with Cobuildy is confirmed', intro: (n: string) => `Hi${n ? ' ' + n : ''}, thank you for telling us about your project. Your call is booked and we are looking forward to it.`, when: 'When', dur: 'Duration', min: (m: number) => `${m} minutes`, who: 'With', where: 'Where', meetRow: 'Video call (Google Meet)', cta: 'Join the video call', subject: (w: string) => `Your call with Cobuildy: ${w}`, footer: 'If you need to change the time or have any question, reply to this email. Cobuildy · cobuildy.com' },
+} as const
+
+/** Confirmation to the lead who booked a call: when, with whom, the Meet link, and that we are expecting them. */
+function leadBooking(lang: Lang, d: Record<string, unknown>): Rendered {
+  const c = LEAD[lang]
+  const first = str(d.name, 120).trim().split(/\s+/)[0] ?? ''
+  const tz = str(d.tz, 60) || 'Europe/Madrid'
+  const t = Date.parse(str(d.startsAt, 40))
+  let when = '—'
+  if (Number.isFinite(t)) {
+    const loc = lang === 'pt' ? 'pt-PT' : lang === 'es' ? 'es-ES' : 'en-GB'
+    try { when = new Intl.DateTimeFormat(loc, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: tz, timeZoneName: 'short' }).format(new Date(t)) }
+    catch { when = new Date(t).toISOString() }
+  }
+  const min = Number(d.durationMin)
+  const meet = safeUrl(d.meet)
+  const { html, text } = layout({
+    lang, title: c.title, intro: c.intro(first),
+    rows: [[c.when, when], [c.dur, Number.isFinite(min) && min > 0 ? c.min(min) : ''], [c.who, str(d.hostName, 120)], [c.where, meet ? c.meetRow : '']],
+    cta: meet ? { label: c.cta, url: meet } : undefined, footer: c.footer,
+  })
+  return { subject: c.subject(when), html, text }
+}
+
 export const TEMPLATES: Record<string, (lang: Lang, data: Record<string, unknown>) => Rendered> = {
   host_booking: hostBooking,
+  lead_booking: leadBooking,
 }
