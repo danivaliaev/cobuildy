@@ -25,6 +25,8 @@ export function Funnel({ variant = 'meta' }: { variant?: 'meta' | 'test' }) {
   const track: typeof trackEvent = (...a) => { if (!muted) trackEvent(...a) }
   const lang = useLang()
   const L = FUNNEL[lang]
+  /** Portuguese /meta-test: the assessment comes first, name and phone are asked together with the call booking, the AI comment follows the booking. */
+  const late = isTest && lang === 'pt'
   const eur = (n: number) => eurFor(n, lang)
   const regionLabel = (v: string, city?: string) => (city && L.island[city]) || L.region[v] || REGIONS.find(r => r.v === v)?.label || v
   const [a, setA] = useState<Answers>({})
@@ -80,7 +82,7 @@ export function Funnel({ variant = 'meta' }: { variant?: 'meta' | 'test' }) {
     track('FunnelAnswered', true, { step: step, n: i + 1 })
     void save(sid, { step: i + 1, answers: merged })
     if (i < STEPS.length - 1) { setI(i + 1); return }
-    if (complete(merged)) setPhase('contact')
+    if (complete(merged)) { if (late) finish(merged, null); else setPhase('contact') }
   }
   function back() {
     if (phase === 'contact') { setPhase('ask'); setContactBad(null); return }
@@ -95,21 +97,26 @@ export function Funnel({ variant = 'meta' }: { variant?: 'meta' | 'test' }) {
     if (!complete(a)) return
     setContactBad(null); setWho({ name: n, phone: ph })
     void save(sid, { step: 8, answers: a, name: n, phone: ph })
-    const q = qualified(a), sc = score(a).total
+    fireLead(a)
+    finish(a, { name: n, phone: ph })
+  }
+
+  /** Lead and QualifiedLead, in the browser and from the server (same event ids, so Meta counts each once). */
+  function fireLead(done: Complete) {
+    const q = qualified(done), sc = score(done).total
     track('Lead', false, { content_name: `funnel_${lang}`, value: q ? 1 : 0, currency: 'EUR', score: sc, qualified: q }, `${sid}-lead`)
     if (q) track('QualifiedLead', true, { score: sc }, `${sid}-qlead`)
     // Server-side twin of the same events (deduplicated by event id). It reads the answers from the database and only runs when marketing cookies were accepted.
     if (!muted && getConsent() === 'granted') {
       void supabase.functions.invoke('meta-capi', { body: { id: sid, url: window.location.href.split('#')[0], ...metaCookies() } }).then(() => undefined, () => undefined)
     }
-    finish(a, { name: n, phone: ph })
   }
 
-  function finish(done: Complete, contact: { name: string; phone: string }) {
+  function finish(done: Complete, contact: { name: string; phone: string } | null) {
     const n = numbers(done)
     const sc = score(done)
     const lic = PERMITS.find(p => p.v === done.permit)!.license
-    try { localStorage.setItem(CARRY_KEY, JSON.stringify(toCarry(done, sc.total, { sid, ...contact }))) } catch { /* private mode: the answers are simply not carried over */ }
+    try { localStorage.setItem(CARRY_KEY, JSON.stringify(toCarry(done, sc.total, { sid, ...(contact ?? {}) }))) } catch { /* private mode: the answers are simply not carried over */ }
     setPhase('think'); setShown(0)
     const timer = window.setInterval(() => setShown(s => Math.min(L.checks.length, s + 1)), 750)
     const wait = new Promise(r => window.setTimeout(r, 750 * L.checks.length + 500))
@@ -264,7 +271,8 @@ export function Funnel({ variant = 'meta' }: { variant?: 'meta' | 'test' }) {
               <p className="fn-fine">{L.unlockFine}</p></>}
             </section>
           )}
-          {isTest && phase === 'result' && result && who && complete(a) && <MetaTestResult sid={sid} lang={lang} answers={a} who={who} onSkip={() => void unlock()} onBooked={() => {
+          {isTest && phase === 'result' && result && (who || late) && complete(a) && <MetaTestResult sid={sid} lang={lang} answers={a} who={who} late={late} onSkip={() => void unlock()} onBooked={contact => {
+            if (late) { setWho(contact); fireLead(a) } // the contact is known only now, so the Lead is counted at the booking
             const q = qualified(a), sc = score(a).total
             track('Schedule', false, { content_name: `call_${lang}`, score: sc, qualified: q }, `${sid}-schedule`)
             if (!muted && getConsent() === 'granted') void supabase.functions.invoke('meta-capi', { body: { id: sid, event: 'schedule', url: window.location.href.split('#')[0], ...metaCookies() } }).then(() => undefined, () => undefined)

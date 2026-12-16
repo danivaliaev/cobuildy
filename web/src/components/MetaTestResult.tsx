@@ -5,6 +5,7 @@ import type { Lang } from '../i18n'
 import { privacyHref } from '../i18n'
 import { fallbackFeedback, type Feedback } from '../lib/feedbackFallback'
 import type { Complete } from '../lib/funnel'
+import { validName, validPhone } from '../lib/funnelTrack'
 
 interface Slots { allowed: boolean; duration: number; connected: boolean; calendarOk: boolean; slots: string[]; booking: { start: string; token: string; meet: string | null; email?: string } | null }
 interface Done { start: string; token: string; meet: string | null; synced: boolean; email?: string }
@@ -15,7 +16,7 @@ const call = async <T,>(body: Record<string, unknown>): Promise<T | null> => {
 const zone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone } catch { return 'UTC' } }
 
 /** /meta-test only: the call booking first (so it is never pushed off screen), then the AI assessment. */
-export function MetaTestResult({ sid, lang, answers, who, onSkip, onBooked }: { sid: string; lang: Lang; answers: Complete; who: { name: string; phone: string }; onSkip: () => void; onBooked?: () => void }) {
+export function MetaTestResult({ sid, lang, answers, who, late = false, onSkip, onBooked }: { sid: string; lang: Lang; answers: Complete; who: { name: string; phone: string } | null; late?: boolean; onSkip: () => void; onBooked?: (contact: { name: string; phone: string }) => void }) {
   const L = TEST[lang]
   // Portuguese-speaking leads talk to João, everyone else to Pedro. The server picks the calendar by the same rule.
   const host = lang === 'pt' ? { name: 'João', photo: '/joao.jpg' } : { name: 'Pedro', photo: '/pedro.jpg' }
@@ -26,16 +27,19 @@ export function MetaTestResult({ sid, lang, answers, who, onSkip, onBooked }: { 
   const [start, setStart] = useState<string | null>(null)
   const [email, setEmail] = useState('')
   const [hp, setHp] = useState('')
+  const [nm, setNm] = useState('')
+  const [ph, setPh] = useState('')
   const [bad, setBad] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState<Done | null>(null)
   const [photo, setPhoto] = useState(true)
 
   useEffect(() => {
+    if (late && !done) return // late-contact funnel: the assessment is the reward for booking
     let live = true
     void call<{ feedback: Feedback | null }>({ action: 'feedback', id: sid, lang }).then(r => { if (live) setFb(r?.feedback ?? fallbackFeedback(answers, lang)) })
     return () => { live = false }
-  }, [sid, lang]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [sid, lang, late, !!done]) // eslint-disable-line react-hooks/exhaustive-deps
   const loadSlots = () => call<Slots>({ action: 'slots', id: sid }).then(r => {
     setSlots(r)
     if (r?.booking) setDone({ start: r.booking.start, token: r.booking.token, meet: r.booking.meet, synced: r.connected, email: r.booking.email })
@@ -51,14 +55,21 @@ export function MetaTestResult({ sid, lang, answers, who, onSkip, onBooked }: { 
     return [...m.entries()]
   }, [slots])
   const times = days.find(([k]) => k === day)?.[1] ?? []
-  const first = who.name.split(' ')[0]
+  const first = who?.name.split(' ')[0] ?? ''
 
   async function submit(e: FormEvent) {
     e.preventDefault()
     if (!start) return
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) return setBad(L.emailBad)
+    let contact = who
+    if (!contact) {
+      const n = validName(nm), p = validPhone(ph)
+      if (!n) return setBad(L.nameBad)
+      if (!p) return setBad(L.phoneBad)
+      contact = { name: n, phone: p }
+    }
     setBusy(true); setBad(null)
-    const { data, error } = await supabase.functions.invoke('funnel-call', { body: { action: 'book', id: sid, start, email: email.trim(), tz, lang, hp } })
+    const { data, error } = await supabase.functions.invoke('funnel-call', { body: { action: 'book', id: sid, start, email: email.trim(), tz, lang, hp, ...(who ? {} : { name: contact.name, phone: contact.phone }) } })
     setBusy(false)
     if (error || !data?.booked) {
       const status = (error as { context?: Response } | null)?.context?.status
@@ -67,7 +78,7 @@ export function MetaTestResult({ sid, lang, answers, who, onSkip, onBooked }: { 
       return
     }
     setDone({ start: data.start, token: data.token, meet: data.meet, synced: data.synced })
-    onBooked?.()
+    onBooked?.(contact)
   }
   async function change() {
     if (!done) return
@@ -79,10 +90,10 @@ export function MetaTestResult({ sid, lang, answers, who, onSkip, onBooked }: { 
 
   return (
     <>
-      <section className="fn-result fn-pedro" aria-label={L.pedroHi(first)}>
+      <section className="fn-result fn-pedro" aria-label={who ? L.pedroHi(first) : L.lateHi}>
         <div className="fn-host">
           {photo ? <img src={host.photo} alt={host.name} width={64} height={64} onError={() => setPhoto(false)} /> : <span className="fn-avatar" aria-hidden="true">{host.name[0]}</span>}
-          <div><h2>{L.pedroHi(first)}</h2><span className="fn-fine">{host.name} · {L.pedroRole}</span></div>
+          <div><h2>{who ? L.pedroHi(first) : L.lateHi}</h2><span className="fn-fine">{host.name} · {L.pedroRole}</span></div>
         </div>
         <p>{L.pedroBody}</p>
 
@@ -95,7 +106,7 @@ export function MetaTestResult({ sid, lang, answers, who, onSkip, onBooked }: { 
             <button type="button" className="fn-link" disabled={busy} onClick={() => void change()}>{busy ? L.changing : L.change}</button>
           </div>
         ) : slots === undefined ? <p className="fn-fine" role="status">{L.loadingSlots}</p>
-          : !slots || !slots.allowed || days.length === 0 ? <p>{L.noSlots(who.phone)}</p>
+          : !slots || !slots.allowed || days.length === 0 ? <p>{who ? L.noSlots(who.phone) : L.noSlotsLate}</p>
           : (
             <form className="fn-book" onSubmit={e => void submit(e)}>
               <h3>{L.callTitle(slots.duration)}</h3>
@@ -107,6 +118,11 @@ export function MetaTestResult({ sid, lang, answers, who, onSkip, onBooked }: { 
               </div>}
               <span className="fn-fine">{L.zone(tz)}</span>
               {start && <>
+                {!who && <>
+                  <label className="fn-lab" htmlFor="fn-name">{L.contactLabel}</label>
+                  <input id="fn-name" autoComplete="name" autoCapitalize="words" aria-label={L.nameLabel} placeholder={L.namePh} maxLength={120} value={nm} onChange={e => { setNm(e.target.value); setBad(null) }} />
+                  <input type="tel" inputMode="tel" autoComplete="tel" aria-label={L.phoneLabel} placeholder={L.phonePh} maxLength={24} value={ph} onChange={e => { setPh(e.target.value); setBad(null) }} />
+                </>}
                 <label className="fn-lab" htmlFor="fn-email">{L.emailLabel}</label>
                 <input id="fn-email" type="email" inputMode="email" autoComplete="email" placeholder={L.emailPh} maxLength={200} value={email} onChange={e => { setEmail(e.target.value); setBad(null) }} aria-invalid={!!bad} />
                 <input className="fn-hp" tabIndex={-1} autoComplete="off" aria-hidden="true" name="website" value={hp} onChange={e => setHp(e.target.value)} />
@@ -120,8 +136,9 @@ export function MetaTestResult({ sid, lang, answers, who, onSkip, onBooked }: { 
         <button type="button" className="fn-link" onClick={onSkip}>{L.skip}</button>
       </section>
 
-      <section className="fn-result" aria-label={L.fbTitle}>
+      {(!late || done) && <section className="fn-result" aria-label={L.fbTitle}>
         <h2>{L.fbTitle}</h2>
+        {late && <p className="fn-fine">{L.fbAfter}</p>}
         {fb === undefined && <p className="fn-fine" role="status">{L.fbLoading}</p>}
         {fb && <div className="fn-fb">
           <p><b>{fb.headline}</b></p>
@@ -131,7 +148,7 @@ export function MetaTestResult({ sid, lang, answers, who, onSkip, onBooked }: { 
           {fb.steps.length > 0 && <><h3>{L.steps}</h3><ol className="fn-list">{fb.steps.map(x => <li key={x}>{x}</li>)}</ol></>}
           <p className="fn-fine">{fb.lang ? L.fbNote : L.fbNoteAuto}</p>
         </div>}
-      </section>
+      </section>}
     </>
   )
 }

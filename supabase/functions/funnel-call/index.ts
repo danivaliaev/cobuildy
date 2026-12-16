@@ -32,10 +32,14 @@ async function config(): Promise<Config & { qualified_only: boolean }> {
   const { data } = await db.from('booking_config').select('*').eq('id', 1).single()
   return data as Config & { qualified_only: boolean }
 }
-async function session(id: string) {
+/** A visitor who finished the questions (step 7) may see slots and book; the AI assessment needs the contact details (step 8 + phone), which a booking saves. */
+async function session(id: string, contactOptional = false) {
   const { data } = await db.from('funnel_sessions').select('*').eq('id', id).maybeSingle()
-  return data && data.step >= 8 && data.phone ? data : null
+  if (!data) return null
+  if (contactOptional) return data.step >= 7 ? data : null
+  return data.step >= 8 && data.phone ? data : null
 }
+const PHONE = /^\+?[0-9 ()./-]{7,24}$/
 /** Free start times (epoch ms) for a visitor: the host's calendar and our own bookings both count as busy. */
 async function slotsFor(cfg: Config, host: gcal.HostId) {
   const now = Date.now()
@@ -69,7 +73,7 @@ Deno.serve(async req => {
   }
 
   if (!id) return json({ error: 'bad id' }, 400)
-  const s = await session(id)
+  const s = await session(id, action === 'slots' || action === 'book')
   if (!s) return json({ error: 'no lead' }, 404)
   const answers = (s.answers ?? {}) as Answers
   const lang = ['en', 'es', 'pt'].includes(String(b.lang)) ? String(b.lang) : 'en'
@@ -98,6 +102,16 @@ Deno.serve(async req => {
     if (!Number.isFinite(start)) return json({ error: 'start' }, 400)
     const cfg = await config()
     if (cfg.qualified_only && !isQualified(answers)) return json({ error: 'not available' }, 403)
+    // contact asked together with the booking (late-contact funnel): save it first, so the lead is kept even if the slot was just taken
+    if (!s.phone) {
+      const nm = typeof b.name === 'string' ? b.name.replace(/\s+/g, ' ').trim() : ''
+      const ph = typeof b.phone === 'string' ? b.phone.trim() : ''
+      if (nm.length < 2 || nm.length > 120) return json({ error: 'name' }, 400)
+      if (!PHONE.test(ph) || ph.replace(/\D/g, '').length < 7) return json({ error: 'phone' }, 400)
+      const { error: se } = await db.rpc('funnel_save', { p_id: id, p_step: 8, p_name: nm, p_phone: ph })
+      if (se) { console.error(se.message); return json({ error: 'save' }, 500) }
+      s.name = nm; s.phone = ph
+    }
     const { starts } = await slotsFor(cfg, host)
     if (!starts.includes(start)) return json({ error: 'taken' }, 409)
     const end = start + cfg.duration_min * 60000
