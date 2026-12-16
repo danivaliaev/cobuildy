@@ -9,7 +9,7 @@ import { loadPlaces, type Place, type Places } from '../lib/places'
 import { MetaTestResult } from '../components/MetaTestResult'
 import { ConsentBanner } from '../components/ConsentBanner'
 import { getConsent } from '../lib/consent'
-import { adoptSession, save, sessionId, TEST_KEY, trafficSource, validName, validPhone } from '../lib/funnelTrack'
+import { adoptSession, logConsent, save, sessionId, TEST_KEY, trafficSource, validName, validPhone } from '../lib/funnelTrack'
 import {
   COUNTRIES, PERMITS, REGIONS, STAGES, cleanCity, STRATEGY, complete, initPixel as initPixelReal, metaCookies, numbers, qualified, parseMoney, score, toCarry, track as trackEvent, verdictKey,
   type Answers, type Complete, type Matches, type Strategy, type Unit,
@@ -54,6 +54,8 @@ export function Funnel({ variant = 'meta' }: { variant?: 'meta' | 'test' }) {
     document.title = L.title
     const m = document.createElement('meta'); m.name = 'robots'; m.content = 'noindex'; document.head.appendChild(m)
     if (!muted && getConsent() === 'granted') { initPixelReal(); track('ViewContent') }
+    const known = getConsent()
+    if (known) void logConsent(sid, known, undefined, true) // a choice remembered from an earlier visit: no banner this time
     void save(sid, { step: 0, source: { ...trafficSource(), entry: isTest ? 'meta-test' : 'meta', lang } })
     void loadPlaces().then(setPlaces, () => setPlaces(null))
     void supabase.rpc('funnel_stats').then(({ data }) => { const n = (data as { investors?: number } | null)?.investors; if (typeof n === 'number' && n > 0) setInvestors(n) })
@@ -285,7 +287,7 @@ export function Funnel({ variant = 'meta' }: { variant?: 'meta' | 'test' }) {
         <span>{L.footer}</span>
         <a href={privacyHref(lang)}>{L.footerLink}</a>
       </footer>
-      {!asked && <ConsentBanner lang={lang} onChoose={granted => { setAsked(true); if (granted && !muted) { initPixelReal(); track('ViewContent') } }} />}
+      {!asked && <ConsentBanner lang={lang} sid={sid} onChoose={granted => { setAsked(true); if (granted && !muted) { initPixelReal(); track('ViewContent') } }} />}
     </div>
   )
 }

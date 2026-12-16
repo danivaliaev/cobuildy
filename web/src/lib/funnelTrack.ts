@@ -41,5 +41,11 @@ export function save(id: string, p: Patch): Promise<void> {
   })).then(() => undefined, () => undefined)
 }
 
+/** Records what the visitor did with the cookie banner. Never shown to the visitor and never blocks the funnel. */
+export function logConsent(id: string, event: 'shown' | 'granted' | 'denied', ms?: number, remembered = false): Promise<void> {
+  return Promise.resolve(supabase.rpc('funnel_consent', { p_id: id, p_event: event, p_ms: ms == null ? null : Math.max(0, Math.round(ms)), p_remembered: remembered }))
+    .then(() => undefined, () => undefined)
+}
+
 export const validName = (t: string) => { const n = t.replace(/\s+/g, ' ').trim(); return n.length >= 2 && n.length <= 120 ? n : null }
 export const validPhone = (t: string) => { const p = t.trim(); return /^\+?[0-9 ()./-]{7,24}$/.test(p) && p.replace(/\D/g, '').length >= 7 ? p : null }
