@@ -19,7 +19,7 @@ const zone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZo
 export function MetaTestResult({ sid, lang, answers, who, late = false, onSkip, onBooked }: { sid: string; lang: Lang; answers: Complete; who: { name: string; phone: string } | null; late?: boolean; onSkip: () => void; onBooked?: (contact: { name: string; phone: string }) => void }) {
   const L = TEST[lang]
   // Portuguese-speaking leads talk to João, everyone else to Pedro. The server picks the calendar by the same rule.
-  const host = lang === 'pt' ? { name: 'João', photo: '/joao.jpg' } : { name: 'Pedro', photo: '/pedro.jpg' }
+  const host = lang === 'pt' ? { name: 'João', full: 'João Loureiro', photo: '/joao.jpg' } : { name: 'Pedro', full: 'Pedro', photo: '/pedro.jpg' }
   const tz = useMemo(zone, [])
   const [fb, setFb] = useState<Feedback | null | undefined>(undefined) // undefined = loading
   const [slots, setSlots] = useState<Slots | null | undefined>(undefined)
@@ -93,7 +93,7 @@ export function MetaTestResult({ sid, lang, answers, who, late = false, onSkip, 
       <section className="fn-result fn-pedro" aria-label={who ? L.pedroHi(first) : L.lateHi}>
         <div className="fn-host">
           {photo ? <img src={host.photo} alt={host.name} width={64} height={64} onError={() => setPhoto(false)} /> : <span className="fn-avatar" aria-hidden="true">{host.name[0]}</span>}
-          <div><h2>{who ? L.pedroHi(first) : L.lateHi}</h2><span className="fn-fine">{host.name} · {L.pedroRole}</span></div>
+          <div><h2>{who ? L.pedroHi(first) : L.lateHi}</h2><span className="fn-fine">{host.full} · {L.pedroRole}</span></div>
         </div>
         <p>{L.pedroBody}</p>
 
