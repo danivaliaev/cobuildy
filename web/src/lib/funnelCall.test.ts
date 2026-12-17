@@ -55,3 +55,17 @@ describe('fallback feedback', () => {
   })
   it('returns null when the answers are incomplete', () => { expect(fallbackFeedback({ strategy: 'land' } as never, 'en')).toBeNull() })
 })
+
+describe('host windows', () => {
+  const wcfg = { tz: 'Europe/Madrid', weekdays: [1, 2, 3, 4, 5], day_start: '09:00', day_end: '18:00', duration_min: 20, buffer_min: 0, min_notice_hours: 0, horizon_days: 7, max_per_day: 20,
+    windows: { '1': [['10:00', '13:30'], ['15:30', '16:30']], '5': [['10:00', '13:30']] } as Record<string, [string, string][]> }
+  it('offers only the host\'s own hours', () => {
+    const now = Date.UTC(2026, 11, 13, 12) // Sunday
+    const hours = (day: string) => freeSlots(wcfg, now, []).filter(s => localDay(s, 'Europe/Madrid') === day).map(s => new Date(s).toLocaleTimeString('en-GB', { timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit' }))
+    const mon = hours('2026-12-14')
+    expect(mon[0]).toBe('10:00'); expect(mon).toContain('15:30'); expect(mon).not.toContain('14:00'); expect(mon).not.toContain('16:40')
+    expect(mon[mon.length - 1]).toBe('16:10')
+    expect(hours('2026-12-15')).toHaveLength(0) // Tuesday not listed
+    expect(hours('2026-12-18').pop()).toBe('13:00') // Friday morning only
+  })
+})

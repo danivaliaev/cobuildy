@@ -64,7 +64,9 @@ async function session(id: string, contactOptional = false) {
 }
 const PHONE = /^\+?[0-9 ()./-]{7,24}$/
 /** Free start times (epoch ms) for a visitor: the host's calendar and our own bookings both count as busy. */
-async function slotsFor(cfg: Config, host: gcal.HostId) {
+async function slotsFor(base: Config, host: gcal.HostId) {
+  const { data: av } = await db.from('host_availability').select('windows, max_per_day').eq('host', host).maybeSingle()
+  const cfg: Config = av?.windows ? { ...base, windows: av.windows as Config['windows'], max_per_day: av.max_per_day ?? base.max_per_day } : base
   const now = Date.now()
   const to = now + (cfg.horizon_days + 2) * 86400000
   const { data: rows } = await db.from('call_bookings').select('starts_at, ends_at').eq('status', 'confirmed').eq('host', host).gte('ends_at', new Date(now).toISOString())

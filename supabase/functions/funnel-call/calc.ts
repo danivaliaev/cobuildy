@@ -49,7 +49,9 @@ export function zonedToUtc(y: number, m: number, d: number, h: number, mi: numbe
 export const localDay = (ms: number, tz: string) => { const p = parts(ms, tz); return `${p.year}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}` }
 
 // ---------- slots ----------
-export interface Config { tz: string; weekdays: number[]; day_start: string; day_end: string; duration_min: number; buffer_min: number; min_notice_hours: number; horizon_days: number; max_per_day: number }
+export interface Config { tz: string; weekdays: number[]; day_start: string; day_end: string; duration_min: number; buffer_min: number; min_notice_hours: number; horizon_days: number; max_per_day: number
+  /** A host's own weekly hours: ISO weekday (1-7) -> [start, end] ranges. When present they replace weekdays/day_start/day_end. */
+  windows?: Record<string, [string, string][]> }
 export interface Span { start: number; end: number }
 const hm = (s: string) => { const [h, m] = s.split(':').map(Number); return h * 60 + (m || 0) }
 
@@ -63,17 +65,20 @@ export function freeSlots(cfg: Config, nowMs: number, busy: Span[], booked: Reco
   for (let off = 0; off <= cfg.horizon_days; off++) {
     const dt = new Date(Date.UTC(today.year, today.month - 1, today.day + off))
     const wd = dt.getUTCDay() === 0 ? 7 : dt.getUTCDay()
-    if (!cfg.weekdays.includes(wd)) continue
+    const ranges: [string, string][] = cfg.windows ? (cfg.windows[String(wd)] ?? []) : cfg.weekdays.includes(wd) ? [[cfg.day_start, cfg.day_end]] : []
+    if (!ranges.length) continue
     const y = dt.getUTCFullYear(), m = dt.getUTCMonth() + 1, d = dt.getUTCDate()
     const dayKey = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`
     let room = cfg.max_per_day - (booked[dayKey] ?? 0)
-    for (let min = hm(cfg.day_start); min + cfg.duration_min <= hm(cfg.day_end) && room > 0; min += cfg.duration_min + cfg.buffer_min) {
-      const s = zonedToUtc(y, m, d, Math.floor(min / 60), min % 60, cfg.tz)
-      if (s < first || localDay(s, cfg.tz) !== dayKey) continue
-      const e = s + dur
-      if (busy.some(b => s < b.end + buf && e > b.start - buf)) continue
-      out.push(s)
-      room--
+    for (const [from, to] of ranges) {
+      for (let min = hm(from); min + cfg.duration_min <= hm(to) && room > 0; min += cfg.duration_min + cfg.buffer_min) {
+        const s = zonedToUtc(y, m, d, Math.floor(min / 60), min % 60, cfg.tz)
+        if (s < first || localDay(s, cfg.tz) !== dayKey) continue
+        const e = s + dur
+        if (busy.some(b => s < b.end + buf && e > b.start - buf)) continue
+        out.push(s)
+        room--
+      }
     }
   }
   return out
