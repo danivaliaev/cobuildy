@@ -281,7 +281,7 @@ export function Funnel({ variant = 'meta' }: { variant?: 'meta' | 'test' }) {
             const q = qualified(a), sc = score(a).total
             track('Schedule', false, { content_name: `call_${lang}`, score: sc, qualified: q }, `${sid}-schedule`)
             if (!muted && getConsent() === 'granted') void supabase.functions.invoke('meta-capi', { body: { id: sid, event: 'schedule', url: window.location.href.split('#')[0], ...metaCookies() } }).then(() => undefined, () => undefined)
-          }} />}
+          }} onCallback={contact => { if (late) { setWho(contact); fireLead(a) } }} />}
           <div ref={endRef} />
         </div>
         </div>

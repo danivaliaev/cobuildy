@@ -98,7 +98,7 @@ Deno.serve(async req => {
   }
 
   if (!id) return json({ error: 'bad id' }, 400)
-  const s = await session(id, action === 'slots' || action === 'book')
+  const s = await session(id, action === 'slots' || action === 'book' || action === 'callback')
   if (!s) return json({ error: 'no lead' }, 404)
   const answers = (s.answers ?? {}) as Answers
   const lang = ['en', 'es', 'pt'].includes(String(b.lang)) ? String(b.lang) : 'en'
@@ -117,6 +117,36 @@ Deno.serve(async req => {
     const { data: mine } = await db.from('call_bookings').select('starts_at, cancel_token, meet_url, email').eq('session_id', id).eq('status', 'confirmed').maybeSingle()
     const { starts, calendarOk } = await slotsFor(cfg, host)
     return json({ allowed: true, tz: cfg.tz, duration: cfg.duration_min, hostId: host, host: gcal.HOSTS[host].name, connected: gcal.connected(host), calendarOk, slots: starts.map(t => new Date(t).toISOString()), booking: mine ? { start: mine.starts_at, token: mine.cancel_token, meet: mine.meet_url, email: mine.email } : null })
+  }
+
+  if (action === 'callback') {
+    if (b.hp) return json({ error: 'rejected' }, 400)
+    const email = typeof b.email === 'string' ? b.email.trim().toLowerCase() : ''
+    if (!EMAIL.test(email) || email.length > 200) return json({ error: 'email' }, 400)
+    const nm = (typeof b.name === 'string' && b.name.trim() ? b.name : s.name ?? '').replace(/\s+/g, ' ').trim()
+    const ph = (typeof b.phone === 'string' && b.phone.trim() ? b.phone : s.phone ?? '').trim()
+    if (nm.length < 2 || nm.length > 120) return json({ error: 'name' }, 400)
+    if (!PHONE.test(ph) || ph.replace(/\D/g, '').length < 7) return json({ error: 'phone' }, 400)
+    if (!s.phone) { // contact asked together with the request (late-contact funnel): keep the lead
+      const { error: se } = await db.rpc('funnel_save', { p_id: id, p_step: 8, p_name: nm, p_phone: ph })
+      if (se) { console.error(se.message); return json({ error: 'save' }, 500) }
+      s.name = nm; s.phone = ph
+    }
+    const { data: prev } = await db.from('callback_requests').select('id').eq('session_id', id).maybeSingle()
+    const { data: row, error } = await db.from('callback_requests').upsert({ session_id: id, name: nm, phone: ph, email, lang, host, status: 'new' }, { onConflict: 'session_id' }).select('id').single()
+    if (error || !row) { console.error(error?.message); return json({ error: 'save' }, 500) }
+    if (!prev) { // the host hears about it once, even if the visitor sends the form twice
+      const a = answers, sc = score(a)
+      const p = fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/send-email`, {
+        method: 'POST', signal: AbortSignal.timeout(15_000),
+        headers: { authorization: `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ template: 'host_callback', to: HOST_MAIL[host].to, lang: HOST_MAIL[host].lang, data: { name: nm, phone: ph, email, leadUrl: 'https://cobuildy.com/admin',
+          summary: `Score ${sc?.total ?? '—'}/100 · ${a.strategy} · ${a.city ?? a.geo} · GDV €${a.gdv} · ask €${a.ask}` }, dedupe_key: `host_callback:${row.id}`, ref_type: 'callback_request', ref_id: row.id }),
+      }).then(async (r) => { if (!r.ok) console.error('callback email', r.status, await r.text()) }).catch((e) => console.error('callback email', String(e)))
+      // @ts-ignore EdgeRuntime exists on Supabase edge functions: keep the work alive after the response
+      try { EdgeRuntime.waitUntil(p) } catch { await p }
+    }
+    return json({ requested: true, hostId: host })
   }
 
   if (action === 'book') {

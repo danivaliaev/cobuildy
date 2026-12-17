@@ -21,7 +21,7 @@ const HOSTS: Record<string, { name: string; full: string; photo: string }> = {
 const zone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone } catch { return 'UTC' } }
 
 /** /meta-test only: the call booking first (so it is never pushed off screen), then the AI assessment. */
-export function MetaTestResult({ sid, lang, answers, who, late = false, onSkip, onBooked }: { sid: string; lang: Lang; answers: Complete; who: { name: string; phone: string } | null; late?: boolean; onSkip: () => void; onBooked?: (contact: { name: string; phone: string }) => void }) {
+export function MetaTestResult({ sid, lang, answers, who, late = false, onSkip, onBooked, onCallback }: { sid: string; lang: Lang; answers: Complete; who: { name: string; phone: string } | null; late?: boolean; onSkip: () => void; onBooked?: (contact: { name: string; phone: string }) => void; onCallback?: (contact: { name: string; phone: string }) => void }) {
   const L = TEST[lang]
   // The server decides who the lead talks to (João for Portuguese, Pedro or Gonzalo in turns for Spanish) and says so with the slots; the card shows that person.
   const tz = useMemo(zone, [])
@@ -37,15 +37,18 @@ export function MetaTestResult({ sid, lang, answers, who, late = false, onSkip, 
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState<Done | null>(null)
   const [photo, setPhoto] = useState(true)
+  const [mode, setMode] = useState<'choose' | 'book' | 'call'>('choose')
+  const [cbPh, setCbPh] = useState(who?.phone ?? '')
+  const [cbDone, setCbDone] = useState<string | null>(null) // the phone we will call
   const host = HOSTS[slots?.hostId ?? ''] ?? (lang === 'pt' ? HOSTS.joao : HOSTS.pedro)
   const hostReady = slots !== undefined // until the slots arrive we do not know who it is, so no face is shown yet
 
   useEffect(() => {
-    if (late && !done) return // late-contact funnel: the assessment is the reward for booking
+    if (late && !done && !cbDone) return // late-contact funnel: the assessment is the reward for booking or for asking to be called
     let live = true
     void call<{ feedback: Feedback | null }>({ action: 'feedback', id: sid, lang }).then(r => { if (live) setFb(r?.feedback ?? fallbackFeedback(answers, lang)) })
     return () => { live = false }
-  }, [sid, lang, late, !!done]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [sid, lang, late, !!done, !!cbDone]) // eslint-disable-line react-hooks/exhaustive-deps
   const loadSlots = () => call<Slots>({ action: 'slots', id: sid, lang }).then(r => {
     setSlots(r)
     if (r?.booking) setDone({ start: r.booking.start, token: r.booking.token, meet: r.booking.meet, synced: r.connected, email: r.booking.email })
@@ -86,6 +89,20 @@ export function MetaTestResult({ sid, lang, answers, who, late = false, onSkip, 
     setDone({ start: data.start, token: data.token, meet: data.meet, synced: data.synced })
     onBooked?.(contact)
   }
+  async function requestCall(e: FormEvent) {
+    e.preventDefault()
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) return setBad(L.emailBad)
+    const p = validPhone(cbPh)
+    if (!p) return setBad(L.phoneBad)
+    let name = who?.name ?? ''
+    if (!who) { const n = validName(nm); if (!n) return setBad(L.nameBad); name = n }
+    setBusy(true); setBad(null)
+    const { data, error } = await supabase.functions.invoke('funnel-call', { body: { action: 'callback', id: sid, email: email.trim(), lang, hp, name, phone: p } })
+    setBusy(false)
+    if (error || !data?.requested) return setBad(L.failed)
+    setCbDone(p)
+    onCallback?.({ name, phone: p })
+  }
   async function change() {
     if (!done) return
     setBusy(true)
@@ -111,7 +128,33 @@ export function MetaTestResult({ sid, lang, answers, who, late = false, onSkip, 
             {done.meet && <p><a href={done.meet} target="_blank" rel="noopener">{L.meet}</a></p>}
             <button type="button" className="fn-link" disabled={busy} onClick={() => void change()}>{busy ? L.changing : L.change}</button>
           </div>
+        ) : cbDone ? (
+          <div className="fn-done" role="status">
+            <h3>{L.cbDoneTitle}</h3>
+            <p>{L.cbDone(host.name, cbDone)}</p>
+          </div>
         ) : slots === undefined ? <p className="fn-fine" role="status">{L.loadingSlots}</p>
+          : mode === 'choose' ? (
+            <div className="fn-choice" role="group" aria-label={L.callTitle(slots?.duration ?? 20)}>
+              <button type="button" className="fn-big" onClick={() => setMode('book')}><b>{L.chooseBook}</b><span>{L.chooseBookSub}</span></button>
+              <button type="button" className="fn-big" onClick={() => setMode('call')}><b>{L.chooseCall}</b><span>{L.chooseCallSub}</span></button>
+            </div>
+          ) : mode === 'call' ? (
+            <form className="fn-book" onSubmit={e => void requestCall(e)}>
+              <h3>{L.cbTitle}</h3>
+              <p className="fn-fine">{L.cbBody(host.name)}</p>
+              {!who && <>
+                <input id="fn-cb-name" autoComplete="name" autoCapitalize="words" aria-label={L.nameLabel} placeholder={L.namePh} maxLength={120} value={nm} onChange={e => { setNm(e.target.value); setBad(null) }} />
+              </>}
+              <input type="tel" inputMode="tel" autoComplete="tel" aria-label={L.phoneLabel} placeholder={L.phonePh} maxLength={24} value={cbPh} onChange={e => { setCbPh(e.target.value); setBad(null) }} />
+              <input type="email" inputMode="email" autoComplete="email" aria-label={L.emailLabel} placeholder={L.emailPh} maxLength={200} value={email} onChange={e => { setEmail(e.target.value); setBad(null) }} aria-invalid={!!bad} />
+              <input className="fn-hp" tabIndex={-1} autoComplete="off" aria-hidden="true" name="website" value={hp} onChange={e => setHp(e.target.value)} />
+              {bad && <span className="fn-bad" role="alert">{bad}</span>}
+              <button className="fn-cta" type="submit" disabled={busy}>{busy ? L.cbSending : L.cbSend}</button>
+              <span className="fn-fine">{L.cbConsent} <a href={privacyHref(lang)}>→</a></span>
+              <button type="button" className="fn-link" onClick={() => { setMode('choose'); setBad(null) }}>{L.cbBack}</button>
+            </form>
+          )
           : !slots || !slots.allowed || days.length === 0 ? <p>{who ? L.noSlots(who.phone, host.name) : L.noSlotsLate}</p>
           : (
             <form className="fn-book" onSubmit={e => void submit(e)}>
@@ -137,12 +180,13 @@ export function MetaTestResult({ sid, lang, answers, who, late = false, onSkip, 
                 <span className="fn-fine">{L.consent} <a href={privacyHref(lang)}>→</a></span>
               </>}
               {!slots.connected && <span className="fn-fine">{L.testMode}</span>}
+              <button type="button" className="fn-link" onClick={() => setMode('choose')}>{L.cbBack}</button>
             </form>
           )}
         <button type="button" className="fn-link" onClick={onSkip}>{L.skip}</button>
       </section>
 
-      {(!late || done) && <section className="fn-result" aria-label={L.fbTitle}>
+      {(!late || done || cbDone) && <section className="fn-result" aria-label={L.fbTitle}>
         <h2>{L.fbTitle}</h2>
         {late && <p className="fn-fine">{L.fbAfter}</p>}
         {fb === undefined && <p className="fn-fine" role="status">{L.fbLoading}</p>}

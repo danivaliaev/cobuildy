@@ -14,3 +14,15 @@ describe('lead_booking', () => {
   })
   it('refuses a non-https link', () => { expect(TEMPLATES.lead_booking('en', { ...d, meet: 'javascript:alert(1)' }).html).not.toContain('javascript:') })
 })
+
+describe('host_callback', () => {
+  it('tells the host who to call, in each language', () => {
+    for (const lang of ['es', 'pt', 'en'] as const) {
+      const r = TEMPLATES.host_callback(lang, { name: 'Ana <b>', phone: '+34 600 111 222', email: 'ana@x.com', summary: 'Score 70/100', leadUrl: 'https://cobuildy.com/admin' })
+      expect(r.subject).toContain('Ana')
+      expect(r.html).toContain('+34 600 111 222')
+      expect(r.html).not.toContain('<b>')
+      expect(r.text).toContain('ana@x.com')
+    }
+  })
+})

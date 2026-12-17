@@ -80,7 +80,27 @@ function leadBooking(lang: Lang, d: Record<string, unknown>): Rendered {
   return { subject: c.subject(when), html, text }
 }
 
+const CB = {
+  es: { title: 'Un lead pide que le llames', intro: (n: string) => `${n} ha pedido que le llames. Contáctale lo antes posible.`, phone: 'Teléfono', email: 'Email', summary: 'Resumen', cta: 'Abrir en Cobuildy', subject: (n: string) => `Llamar a ${n}`, footer: 'Aviso automático de Cobuildy.' },
+  pt: { title: 'Um lead pede que lhe ligue', intro: (n: string) => `${n} pediu que lhe ligue. Contacte o mais depressa possível.`, phone: 'Telefone', email: 'Email', summary: 'Resumo', cta: 'Abrir no Cobuildy', subject: (n: string) => `Ligar a ${n}`, footer: 'Aviso automático da Cobuildy.' },
+  en: { title: 'A lead asks for a call back', intro: (n: string) => `${n} asked you to call them. Please reach out as soon as you can.`, phone: 'Phone', email: 'Email', summary: 'Summary', cta: 'Open in Cobuildy', subject: (n: string) => `Call ${n}`, footer: 'Automatic notice from Cobuildy.' },
+} as const
+
+/** Notice to the host that a lead asked to be called instead of booking a slot. */
+function hostCallback(lang: Lang, d: Record<string, unknown>): Rendered {
+  const c = CB[lang]
+  const name = str(d.name, 120) || '—'
+  const url = safeUrl(d.leadUrl)
+  const { html, text } = layout({
+    lang, title: c.title, intro: c.intro(name),
+    rows: [[c.phone, str(d.phone, 60)], [c.email, str(d.email, 200)], [c.summary, str(d.summary, 400)]],
+    cta: url ? { label: c.cta, url } : undefined, footer: c.footer,
+  })
+  return { subject: c.subject(name), html, text }
+}
+
 export const TEMPLATES: Record<string, (lang: Lang, data: Record<string, unknown>) => Rendered> = {
   host_booking: hostBooking,
   lead_booking: leadBooking,
+  host_callback: hostCallback,
 }
