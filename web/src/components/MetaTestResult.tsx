@@ -136,8 +136,8 @@ export function MetaTestResult({ sid, lang, answers, who, late = false, onSkip, 
         ) : slots === undefined ? <p className="fn-fine" role="status">{L.loadingSlots}</p>
           : mode === 'choose' ? (
             <div className="fn-choice" role="group" aria-label={L.callTitle(slots?.duration ?? 20)}>
-              <button type="button" className="fn-big" onClick={() => setMode('book')}><b>{L.chooseBook}</b><span>{L.chooseBookSub}</span></button>
-              <button type="button" className="fn-big" onClick={() => setMode('call')}><b>{L.chooseCall}</b><span>{L.chooseCallSub}</span></button>
+              <button type="button" className="fn-pick" onClick={() => setMode('book')}><b>{L.chooseBook}</b><span>{L.chooseBookSub}</span></button>
+              <button type="button" className="fn-pick" onClick={() => setMode('call')}><b>{L.chooseCall}</b><span>{L.chooseCallSub}</span></button>
             </div>
           ) : mode === 'call' ? (
             <form className="fn-book" onSubmit={e => void requestCall(e)}>
