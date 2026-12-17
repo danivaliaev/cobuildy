@@ -99,8 +99,27 @@ function hostCallback(lang: Lang, d: Record<string, unknown>): Rendered {
   return { subject: c.subject(name), html, text }
 }
 
+const REG = {
+  es: { title: 'Completa tu registro en Cobuildy', intro: (n: string) => `Hola${n ? ' ' + n : ''}, hemos guardado la evaluación de tu proyecto. Pulsa el botón para crear tu cuenta y seguir desde donde lo dejaste.`, cta: 'Crear mi cuenta', subject: 'Tu enlace para registrarte en Cobuildy', note: 'El enlace caduca en 14 días', noteRow: 'Validez', footer: 'Si no has pedido este correo, puedes ignorarlo. Cobuildy · cobuildy.com' },
+  pt: { title: 'Conclua o seu registo na Cobuildy', intro: (n: string) => `Olá${n ? ' ' + n : ''}, guardámos a avaliação do seu projeto. Carregue no botão para criar a sua conta e continuar de onde ficou.`, cta: 'Criar a minha conta', subject: 'O seu link para se registar na Cobuildy', note: 'O link expira em 14 dias', noteRow: 'Validade', footer: 'Se não pediu este email, pode ignorá-lo. Cobuildy · cobuildy.com' },
+  en: { title: 'Finish your registration on Cobuildy', intro: (n: string) => `Hi${n ? ' ' + n : ''}, we have saved the assessment of your project. Press the button to create your account and carry on where you left off.`, cta: 'Create my account', subject: 'Your link to register on Cobuildy', note: 'The link expires in 14 days', noteRow: 'Validity', footer: 'If you did not ask for this email, you can ignore it. Cobuildy · cobuildy.com' },
+} as const
+
+/** The registration link a lead asked for in the funnel. The link opens /join with their saved project. */
+function leadRegister(lang: Lang, d: Record<string, unknown>): Rendered {
+  const c = REG[lang]
+  const first = str(d.name, 120).trim().split(/\s+/)[0] ?? ''
+  const url = safeUrl(d.url)
+  const { html, text } = layout({
+    lang, title: c.title, intro: c.intro(first), rows: [[c.noteRow, c.note]],
+    cta: url ? { label: c.cta, url } : undefined, footer: c.footer,
+  })
+  return { subject: c.subject, html, text }
+}
+
 export const TEMPLATES: Record<string, (lang: Lang, data: Record<string, unknown>) => Rendered> = {
   host_booking: hostBooking,
   lead_booking: leadBooking,
   host_callback: hostCallback,
+  lead_register: leadRegister,
 }

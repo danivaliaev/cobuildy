@@ -26,3 +26,15 @@ describe('host_callback', () => {
     }
   })
 })
+
+describe('lead_register', () => {
+  it('carries the sign-up link in each language and drops unsafe urls', () => {
+    for (const lang of ['es', 'pt', 'en'] as const) {
+      const r = TEMPLATES.lead_register(lang, { name: 'Ana López', url: 'https://cobuildy.com/join?t=abc' })
+      expect(r.html).toContain('https://cobuildy.com/join?t=abc')
+      expect(r.text).toContain('https://cobuildy.com/join?t=abc')
+      expect(r.html).toContain('Ana')
+    }
+    expect(TEMPLATES.lead_register('es', { name: 'A', url: 'javascript:alert(1)' }).html).not.toContain('javascript:')
+  })
+})

@@ -98,7 +98,7 @@ Deno.serve(async req => {
   }
 
   if (!id) return json({ error: 'bad id' }, 400)
-  const s = await session(id, action === 'slots' || action === 'book' || action === 'callback')
+  const s = await session(id, action === 'slots' || action === 'book' || action === 'callback' || action === 'register')
   if (!s) return json({ error: 'no lead' }, 404)
   const answers = (s.answers ?? {}) as Answers
   const lang = ['en', 'es', 'pt'].includes(String(b.lang)) ? String(b.lang) : 'en'
@@ -147,6 +147,36 @@ Deno.serve(async req => {
       try { EdgeRuntime.waitUntil(p) } catch { await p }
     }
     return json({ requested: true, hostId: host })
+  }
+
+  if (action === 'register') {
+    // A registration link by email: /join?t=<token> opens the lead's saved project and leads to sign-up (see funnel_links, migration 046).
+    if (b.hp) return json({ error: 'rejected' }, 400)
+    const email = typeof b.email === 'string' ? b.email.trim().toLowerCase() : ''
+    if (!EMAIL.test(email) || email.length > 200) return json({ error: 'email' }, 400)
+    const nm = (typeof b.name === 'string' && b.name.trim() ? b.name : s.name ?? '').replace(/\s+/g, ' ').trim()
+    const ph = (typeof b.phone === 'string' && b.phone.trim() ? b.phone : s.phone ?? '').trim()
+    if (nm.length < 2 || nm.length > 120) return json({ error: 'name' }, 400)
+    if (!PHONE.test(ph) || ph.replace(/\D/g, '').length < 7) return json({ error: 'phone' }, 400)
+    if (!s.phone) {
+      const { error: se } = await db.rpc('funnel_save', { p_id: id, p_step: 8, p_name: nm, p_phone: ph })
+      if (se) { console.error(se.message); return json({ error: 'save' }, 500) }
+      s.name = nm; s.phone = ph
+    }
+    // at most three links per visitor, so the form cannot be used to mail someone over and over
+    const { count } = await db.from('funnel_links').select('id', { count: 'exact', head: true }).eq('session_id', id)
+    if ((count ?? 0) >= 3) return json({ error: 'limit' }, 429)
+    const token = crypto.randomUUID().replaceAll('-', '') + crypto.randomUUID().replaceAll('-', '')
+    const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token)))).map(x => x.toString(16).padStart(2, '0')).join('')
+    const { data: link, error: le } = await db.from('funnel_links').insert({ session_id: id, token_hash: hash }).select('id').single()
+    if (le || !link) { console.error(le?.message); return json({ error: 'save' }, 500) }
+    const r = await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/send-email`, {
+      method: 'POST', signal: AbortSignal.timeout(15_000),
+      headers: { authorization: `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ template: 'lead_register', to: email, lang, from_kind: 'hello', data: { name: nm, url: `https://cobuildy.com/join?t=${token}` }, dedupe_key: `lead_register:${link.id}`, ref_type: 'funnel_link', ref_id: link.id }),
+    }).catch((e) => { console.error('register email', String(e)); return null })
+    if (!r || !r.ok) { console.error('register email', r?.status); await db.from('funnel_links').delete().eq('id', link.id); return json({ error: 'email_send' }, 502) }
+    return json({ sent: true })
   }
 
   if (action === 'book') {

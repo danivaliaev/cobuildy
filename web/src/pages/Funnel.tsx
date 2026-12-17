@@ -159,6 +159,26 @@ export function Funnel({ variant = 'meta' }: { variant?: 'meta' | 'test' }) {
     window.location.assign(data.session ? '/' : '/login?role=developer')
   }
 
+  const inCard = book && phase === 'result' && !!result && !!(who || late) && complete(a)
+  const resultSection = result ? (
+            <section className="fn-result" aria-label={L.resultTitle}>
+              <h2>{L.resultTitle}</h2>
+              <div className="fn-score"><span className="fn-big">{result.total}</span><span className="fn-of">/100</span><span className="fn-lbl">{L.readiness}</span></div>
+              <div className="fn-bar" aria-hidden="true"><i style={{ width: `${result.total}%` }} /></div>
+              <p>{L.verdict[verdictKey(result.total)]}</p>
+              {matches && <>
+                <h3>{L.matchesTitle}</h3>
+                <ul className="fn-matches">
+                  <li><b>{matches.high}</b> {L.strong}</li>
+                  <li><b>{matches.medium}</b> {L.possible}</li>
+                  <li><b>{matches.low}</b> {L.within}</li>
+                </ul>
+              </>}
+              {!book && <><button className="fn-cta" onClick={() => void unlock()}>{L.unlock}</button>
+              <p className="fn-fine">{L.unlockFine}</p></>}
+            </section>
+  ) : null
+
   return (
     <div className="fn">
       <header className="fn-top"><span className="fn-logo">Cobuildy</span>
@@ -258,30 +278,13 @@ export function Funnel({ variant = 'meta' }: { variant?: 'meta' | 'test' }) {
             </div>
           )}
 
-          {phase === 'result' && result && (
-            <section className="fn-result" aria-label={L.resultTitle}>
-              <h2>{L.resultTitle}</h2>
-              <div className="fn-score"><span className="fn-big">{result.total}</span><span className="fn-of">/100</span><span className="fn-lbl">{L.readiness}</span></div>
-              <div className="fn-bar" aria-hidden="true"><i style={{ width: `${result.total}%` }} /></div>
-              <p>{L.verdict[verdictKey(result.total)]}</p>
-              {matches && <>
-                <h3>{L.matchesTitle}</h3>
-                <ul className="fn-matches">
-                  <li><b>{matches.high}</b> {L.strong}</li>
-                  <li><b>{matches.medium}</b> {L.possible}</li>
-                  <li><b>{matches.low}</b> {L.within}</li>
-                </ul>
-              </>}
-              {!book && <><button className="fn-cta" onClick={() => void unlock()}>{L.unlock}</button>
-              <p className="fn-fine">{L.unlockFine}</p></>}
-            </section>
-          )}
-          {book && phase === 'result' && result && (who || late) && complete(a) && <MetaTestResult sid={sid} lang={lang} answers={a} who={who} late={late} onSkip={() => void unlock()} onBooked={contact => {
+          {phase === 'result' && result && !inCard && resultSection}
+          {inCard && <MetaTestResult scoreSlot={resultSection} sid={sid} lang={lang} answers={a} who={who} late={late} onSkip={() => void unlock()} onBooked={contact => {
             if (late) { setWho(contact); fireLead(a) } // the contact is known only now, so the Lead is counted at the booking
             const q = qualified(a), sc = score(a).total
             track('Schedule', false, { content_name: `call_${lang}`, score: sc, qualified: q }, `${sid}-schedule`)
             if (!muted && getConsent() === 'granted') void supabase.functions.invoke('meta-capi', { body: { id: sid, event: 'schedule', url: window.location.href.split('#')[0], ...metaCookies() } }).then(() => undefined, () => undefined)
-          }} onCallback={contact => { if (late) { setWho(contact); fireLead(a) } }} />}
+          }} onCallback={contact => { if (late) { setWho(contact); fireLead(a) } }} onRegister={contact => { if (late) { setWho(contact); fireLead(a) } }} />}
           <div ref={endRef} />
         </div>
         </div>
