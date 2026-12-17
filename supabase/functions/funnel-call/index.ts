@@ -55,7 +55,7 @@ async function config(): Promise<Config & { qualified_only: boolean }> {
   const { data } = await db.from('booking_config').select('*').eq('id', 1).single()
   return data as Config & { qualified_only: boolean }
 }
-/** A visitor who finished the questions (step 7) may see slots and book; the AI assessment needs the contact details (step 8 + phone), which a booking saves. */
+/** A visitor who finished the questions (step 7) may see slots, book and read the AI assessment: the assessment only uses the answers, and the answers are what the visitor gave. */
 async function session(id: string, contactOptional = false) {
   const { data } = await db.from('funnel_sessions').select('*').eq('id', id).maybeSingle()
   if (!data) return null
@@ -98,7 +98,7 @@ Deno.serve(async req => {
   }
 
   if (!id) return json({ error: 'bad id' }, 400)
-  const s = await session(id, action === 'slots' || action === 'book' || action === 'callback' || action === 'register')
+  const s = await session(id, action === 'slots' || action === 'book' || action === 'callback' || action === 'register' || action === 'feedback')
   if (!s) return json({ error: 'no lead' }, 404)
   const answers = (s.answers ?? {}) as Answers
   const lang = ['en', 'es', 'pt'].includes(String(b.lang)) ? String(b.lang) : 'en'

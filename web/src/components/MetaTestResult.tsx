@@ -21,7 +21,7 @@ const HOSTS: Record<string, { name: string; full: string; photo: string }> = {
 const zone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone } catch { return 'UTC' } }
 
 /** /meta-test only: the call booking first (so it is never pushed off screen), then the AI assessment. */
-export function MetaTestResult({ sid, lang, answers, who, late = false, onSkip, onBooked, onCallback, onRegister, scoreSlot }: { sid: string; lang: Lang; answers: Complete; who: { name: string; phone: string } | null; late?: boolean; onSkip: () => void; onBooked?: (contact: { name: string; phone: string }) => void; onCallback?: (contact: { name: string; phone: string }) => void; onRegister?: (contact: { name: string; phone: string }) => void; scoreSlot?: ReactNode }) {
+export function MetaTestResult({ sid, lang, answers, who, onSkip, onBooked, onCallback, onRegister, scoreSlot }: { sid: string; lang: Lang; answers: Complete; who: { name: string; phone: string } | null; late?: boolean; onSkip: () => void; onBooked?: (contact: { name: string; phone: string }) => void; onCallback?: (contact: { name: string; phone: string }) => void; onRegister?: (contact: { name: string; phone: string }) => void; scoreSlot?: ReactNode }) {
   const L = TEST[lang]
   // The server decides who the lead talks to (João for Portuguese, Pedro or Gonzalo in turns for Spanish) and says so with the slots; the card shows that person.
   const tz = useMemo(zone, [])
@@ -45,11 +45,10 @@ export function MetaTestResult({ sid, lang, answers, who, late = false, onSkip, 
   const hostReady = slots !== undefined // until the slots arrive we do not know who it is, so no face is shown yet
 
   useEffect(() => {
-    if (late && !done && !cbDone && !regDone) return // late-contact funnel: the assessment is the reward for booking or for asking to be called
     let live = true
     void call<{ feedback: Feedback | null }>({ action: 'feedback', id: sid, lang }).then(r => { if (live) setFb(r?.feedback ?? fallbackFeedback(answers, lang)) })
     return () => { live = false }
-  }, [sid, lang, late, !!done, !!cbDone, !!regDone]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [sid, lang]) // eslint-disable-line react-hooks/exhaustive-deps
   const loadSlots = () => call<Slots>({ action: 'slots', id: sid, lang }).then(r => {
     setSlots(r)
     if (r?.booking) setDone({ start: r.booking.start, token: r.booking.token, meet: r.booking.meet, synced: r.connected, email: r.booking.email })
@@ -224,9 +223,8 @@ export function MetaTestResult({ sid, lang, answers, who, late = false, onSkip, 
 
       {scoreSlot}
 
-      {(!late || done || cbDone || regDone) && <section className="fn-result" aria-label={L.fbTitle}>
+      <section className="fn-result" aria-label={L.fbTitle}>
         <h2>{L.fbTitle}</h2>
-        {late && <p className="fn-fine">{L.fbAfter}</p>}
         {fb === undefined && <p className="fn-fine" role="status">{L.fbLoading}</p>}
         {fb && <div className="fn-fb">
           <p><b>{fb.headline}</b></p>
@@ -236,7 +234,7 @@ export function MetaTestResult({ sid, lang, answers, who, late = false, onSkip, 
           {fb.steps.length > 0 && <><h3>{L.steps}</h3><ol className="fn-list">{fb.steps.map(x => <li key={x}>{x}</li>)}</ol></>}
           <p className="fn-fine">{fb.lang ? L.fbNote : L.fbNoteAuto}</p>
         </div>}
-      </section>}
+      </section>
     </>
   )
 }
