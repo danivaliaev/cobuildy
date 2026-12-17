@@ -7,19 +7,23 @@ import { fallbackFeedback, type Feedback } from '../lib/feedbackFallback'
 import type { Complete } from '../lib/funnel'
 import { validName, validPhone } from '../lib/funnelTrack'
 
-interface Slots { allowed: boolean; duration: number; connected: boolean; calendarOk: boolean; slots: string[]; booking: { start: string; token: string; meet: string | null; email?: string } | null }
+interface Slots { hostId?: string; allowed: boolean; duration: number; connected: boolean; calendarOk: boolean; slots: string[]; booking: { start: string; token: string; meet: string | null; email?: string } | null }
 interface Done { start: string; token: string; meet: string | null; synced: boolean; email?: string }
 const call = async <T,>(body: Record<string, unknown>): Promise<T | null> => {
   const { data, error } = await supabase.functions.invoke('funnel-call', { body })
   return error ? null : (data as T)
+}
+const HOSTS: Record<string, { name: string; full: string; photo: string }> = {
+  joao: { name: 'João', full: 'João Loureiro', photo: '/joao.jpg' },
+  pedro: { name: 'Pedro', full: 'Pedro Pacios', photo: '/pedro.jpg' },
+  gonzalo: { name: 'Gonzalo', full: 'Gonzalo Giovannelli', photo: '/gonzalo.jpg' },
 }
 const zone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone } catch { return 'UTC' } }
 
 /** /meta-test only: the call booking first (so it is never pushed off screen), then the AI assessment. */
 export function MetaTestResult({ sid, lang, answers, who, late = false, onSkip, onBooked }: { sid: string; lang: Lang; answers: Complete; who: { name: string; phone: string } | null; late?: boolean; onSkip: () => void; onBooked?: (contact: { name: string; phone: string }) => void }) {
   const L = TEST[lang]
-  // Portuguese-speaking leads talk to João, everyone else to Pedro. The server picks the calendar by the same rule.
-  const host = lang === 'pt' ? { name: 'João', full: 'João Loureiro', photo: '/joao.jpg' } : { name: 'Pedro', full: 'Pedro', photo: '/pedro.jpg' }
+  // The server decides who the lead talks to (João for Portuguese, Pedro or Gonzalo in turns for Spanish) and says so with the slots; the card shows that person.
   const tz = useMemo(zone, [])
   const [fb, setFb] = useState<Feedback | null | undefined>(undefined) // undefined = loading
   const [slots, setSlots] = useState<Slots | null | undefined>(undefined)
@@ -33,6 +37,8 @@ export function MetaTestResult({ sid, lang, answers, who, late = false, onSkip, 
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState<Done | null>(null)
   const [photo, setPhoto] = useState(true)
+  const host = HOSTS[slots?.hostId ?? ''] ?? (lang === 'pt' ? HOSTS.joao : HOSTS.pedro)
+  const hostReady = slots !== undefined // until the slots arrive we do not know who it is, so no face is shown yet
 
   useEffect(() => {
     if (late && !done) return // late-contact funnel: the assessment is the reward for booking
@@ -40,7 +46,7 @@ export function MetaTestResult({ sid, lang, answers, who, late = false, onSkip, 
     void call<{ feedback: Feedback | null }>({ action: 'feedback', id: sid, lang }).then(r => { if (live) setFb(r?.feedback ?? fallbackFeedback(answers, lang)) })
     return () => { live = false }
   }, [sid, lang, late, !!done]) // eslint-disable-line react-hooks/exhaustive-deps
-  const loadSlots = () => call<Slots>({ action: 'slots', id: sid }).then(r => {
+  const loadSlots = () => call<Slots>({ action: 'slots', id: sid, lang }).then(r => {
     setSlots(r)
     if (r?.booking) setDone({ start: r.booking.start, token: r.booking.token, meet: r.booking.meet, synced: r.connected, email: r.booking.email })
   })
@@ -90,10 +96,10 @@ export function MetaTestResult({ sid, lang, answers, who, late = false, onSkip, 
 
   return (
     <>
-      <section className="fn-result fn-pedro" aria-label={who ? L.pedroHi(first) : L.lateHi}>
+      <section className="fn-result fn-pedro" aria-label={hostReady ? (who ? L.pedroHi(first, host.name) : L.lateHi(host.name)) : L.loadingSlots}>
         <div className="fn-host">
-          {photo ? <img src={host.photo} alt={host.name} width={64} height={64} onError={() => setPhoto(false)} /> : <span className="fn-avatar" aria-hidden="true">{host.name[0]}</span>}
-          <div><h2>{who ? L.pedroHi(first) : L.lateHi}</h2><span className="fn-fine">{host.full} · {L.pedroRole}</span></div>
+          {!hostReady ? <span className="fn-avatar" aria-hidden="true" /> : photo ? <img src={host.photo} alt={host.name} width={64} height={64} onError={() => setPhoto(false)} /> : <span className="fn-avatar" aria-hidden="true">{host.name[0]}</span>}
+          <div><h2>{!hostReady ? L.loadingSlots : who ? L.pedroHi(first, host.name) : L.lateHi(host.name)}</h2><span className="fn-fine">{hostReady ? `${host.full} · ${L.pedroRole}` : ' '}</span></div>
         </div>
         <p>{L.pedroBody}</p>
 
@@ -101,12 +107,12 @@ export function MetaTestResult({ sid, lang, answers, who, late = false, onSkip, 
           <div className="fn-done" role="status">
             <h3>{L.doneTitle}</h3>
             <p><b>{L.doneWhen(`${fmtDay(done.start)}, ${fmtTime(done.start)}`, tz)}</b></p>
-            <p>{done.synced ? L.doneInvite(email || done.email || '…') : L.doneManual(email || done.email || '…')}</p>
+            <p>{done.synced ? L.doneInvite(email || done.email || '…') : L.doneManual(email || done.email || '…', host.name)}</p>
             {done.meet && <p><a href={done.meet} target="_blank" rel="noopener">{L.meet}</a></p>}
             <button type="button" className="fn-link" disabled={busy} onClick={() => void change()}>{busy ? L.changing : L.change}</button>
           </div>
         ) : slots === undefined ? <p className="fn-fine" role="status">{L.loadingSlots}</p>
-          : !slots || !slots.allowed || days.length === 0 ? <p>{who ? L.noSlots(who.phone) : L.noSlotsLate}</p>
+          : !slots || !slots.allowed || days.length === 0 ? <p>{who ? L.noSlots(who.phone, host.name) : L.noSlotsLate}</p>
           : (
             <form className="fn-book" onSubmit={e => void submit(e)}>
               <h3>{L.callTitle(slots.duration)}</h3>

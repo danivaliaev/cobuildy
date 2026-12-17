@@ -1,16 +1,18 @@
 // Google Calendar for a host's calendar, through their own OAuth refresh token. A host without a token still works,
 // but nothing is read from or written to Google (bookings live only in the database and are marked synced = false).
-// Pedro: GOOGLE_REFRESH_TOKEN (+ optional GOOGLE_CALENDAR_ID). João: GOOGLE_REFRESH_TOKEN_JOAO (+ optional GOOGLE_CALENDAR_ID_JOAO).
+// Pedro: GOOGLE_REFRESH_TOKEN (+ optional GOOGLE_CALENDAR_ID). João: GOOGLE_REFRESH_TOKEN_JOAO (+ optional GOOGLE_CALENDAR_ID_JOAO). Gonzalo: GOOGLE_REFRESH_TOKEN_GONZALO (+ optional GOOGLE_CALENDAR_ID_GONZALO).
 import type { Span } from './calc.ts'
 
-export type HostId = 'pedro' | 'joao'
+export type HostId = 'pedro' | 'joao' | 'gonzalo'
 const ID = Deno.env.get('GOOGLE_CLIENT_ID'), SECRET = Deno.env.get('GOOGLE_CLIENT_SECRET')
 export const HOSTS: Record<HostId, { name: string; refresh?: string; cal: string }> = {
   pedro: { name: Deno.env.get('PEDRO_NAME') ?? 'Pedro', refresh: Deno.env.get('GOOGLE_REFRESH_TOKEN'), cal: Deno.env.get('GOOGLE_CALENDAR_ID') ?? 'primary' },
   joao: { name: Deno.env.get('JOAO_NAME') ?? 'João', refresh: Deno.env.get('GOOGLE_REFRESH_TOKEN_JOAO'), cal: Deno.env.get('GOOGLE_CALENDAR_ID_JOAO') ?? 'primary' },
+  gonzalo: { name: Deno.env.get('GONZALO_NAME') ?? 'Gonzalo', refresh: Deno.env.get('GOOGLE_REFRESH_TOKEN_GONZALO'), cal: Deno.env.get('GOOGLE_CALENDAR_ID_GONZALO') ?? 'primary' },
 }
-/** Portuguese-speaking leads talk to João, everyone else to Pedro. */
+/** Portuguese-speaking leads talk to João, everyone else to Pedro. Spanish-speaking leads are shared between Pedro and Gonzalo: see ES_POOL and the server's hostOf. */
 export const hostFor = (lang: string): HostId => (lang === 'pt' ? 'joao' : 'pedro')
+export const ES_POOL: HostId[] = ['pedro', 'gonzalo']
 export const connected = (h: HostId) => Boolean(ID && SECRET && HOSTS[h].refresh)
 
 const cached: Partial<Record<HostId, { token: string; exp: number }>> = {}

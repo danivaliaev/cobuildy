@@ -26,7 +26,10 @@ export function Funnel({ variant = 'meta' }: { variant?: 'meta' | 'test' }) {
   const lang = useLang()
   const L = FUNNEL[lang]
   /** Portuguese /meta-test: the assessment comes first, name and phone are asked together with the call booking, the AI comment follows the booking. */
-  const late = isTest && lang === 'pt'
+  const es = /^\/es\//.test(window.location.pathname)
+  /** The booking version: /meta-test, and the Spanish ad links (/es/meta, /es/meta-test), so the Spanish campaign keeps its link. */
+  const book = isTest || es
+  const late = (isTest && lang === 'pt') || es
   const eur = (n: number) => eurFor(n, lang)
   const regionLabel = (v: string, city?: string) => (city && L.island[city]) || L.region[v] || REGIONS.find(r => r.v === v)?.label || v
   const [a, setA] = useState<Answers>({})
@@ -150,7 +153,7 @@ export function Funnel({ variant = 'meta' }: { variant?: 'meta' | 'test' }) {
   
   async function unlock() {
     track('UnlockClicked', true)
-    if (isTest) adoptSession(sid)
+    if (book) adoptSession(sid)
     await Promise.race([save(sid, { cta: true }), new Promise(r => window.setTimeout(r, 800))])
     const { data } = await supabase.auth.getSession()
     window.location.assign(data.session ? '/' : '/login?role=developer')
@@ -269,11 +272,11 @@ export function Funnel({ variant = 'meta' }: { variant?: 'meta' | 'test' }) {
                   <li><b>{matches.low}</b> {L.within}</li>
                 </ul>
               </>}
-              {!isTest && <><button className="fn-cta" onClick={() => void unlock()}>{L.unlock}</button>
+              {!book && <><button className="fn-cta" onClick={() => void unlock()}>{L.unlock}</button>
               <p className="fn-fine">{L.unlockFine}</p></>}
             </section>
           )}
-          {isTest && phase === 'result' && result && (who || late) && complete(a) && <MetaTestResult sid={sid} lang={lang} answers={a} who={who} late={late} onSkip={() => void unlock()} onBooked={contact => {
+          {book && phase === 'result' && result && (who || late) && complete(a) && <MetaTestResult sid={sid} lang={lang} answers={a} who={who} late={late} onSkip={() => void unlock()} onBooked={contact => {
             if (late) { setWho(contact); fireLead(a) } // the contact is known only now, so the Lead is counted at the booking
             const q = qualified(a), sc = score(a).total
             track('Schedule', false, { content_name: `call_${lang}`, score: sc, qualified: q }, `${sid}-schedule`)

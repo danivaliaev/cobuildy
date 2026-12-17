@@ -12,8 +12,9 @@ const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
 
 const HOST_MAIL: Record<gcal.HostId, { to: string; lang: string; tz: string; copies: string[]; fullName: string }> = {
-  pedro: { fullName: 'Pedro', to: Deno.env.get('PEDRO_EMAIL') ?? 'ppacios@cobuildy.com', lang: 'es', tz: 'Europe/Madrid', copies: [] },
+  pedro: { fullName: 'Pedro Pacios', to: Deno.env.get('PEDRO_EMAIL') ?? 'ppacios@cobuildy.com', lang: 'es', tz: 'Europe/Madrid', copies: [] },
   joao: { fullName: 'João Loureiro', to: Deno.env.get('JOAO_EMAIL') ?? 'joaoloureiro@cobuildy.com', lang: 'pt', tz: 'Europe/Lisbon', copies: ['dv@cobuildy.com'] },
+  gonzalo: { fullName: 'Gonzalo Giovannelli', to: Deno.env.get('GONZALO_EMAIL') ?? 'gonzalog@cobuildy.com', lang: 'es', tz: 'Europe/Madrid', copies: [] },
 }
 /** Tell the host about a new booking (Google does not email the organiser of their own event), and send a copy to anyone who follows that host. Never breaks the booking. */
 async function notifyHost(host: gcal.HostId, data: Record<string, unknown>, bookingId: string) {
@@ -37,6 +38,17 @@ async function notifyLead(host: gcal.HostId, lang: string, data: Record<string, 
   }).then(async (r) => { if (!r.ok) console.error('lead email', r.status, await r.text()) }).catch((e) => console.error('lead email', String(e)))
   // @ts-ignore EdgeRuntime exists on Supabase edge functions: keep the work alive after the response
   try { EdgeRuntime.waitUntil(p) } catch { await p }
+}
+
+/** The manager a lead talks to. Portuguese: João. Spanish: Pedro and Gonzalo take turns, decided once when the lead first reaches the booking card (the database keeps it, so a lead never changes manager).
+ *  Only managers whose calendar is connected are in the rotation; if none is, Pedro. Any other language: Pedro. */
+async function hostOf(id: string, lang: string): Promise<gcal.HostId> {
+  if (lang === 'pt') return 'joao'
+  if (lang !== 'es') return 'pedro'
+  const pool = gcal.ES_POOL.filter(gcal.connected)
+  const { data, error } = await db.rpc('assign_funnel_host', { p_session: id, p_hosts: pool.length ? pool : ['pedro'] })
+  if (error || typeof data !== 'string' || !(data in HOST_MAIL)) { console.error('assign host', error?.message ?? data); return 'pedro' }
+  return data as gcal.HostId
 }
 
 async function config(): Promise<Config & { qualified_only: boolean }> {
@@ -88,7 +100,7 @@ Deno.serve(async req => {
   if (!s) return json({ error: 'no lead' }, 404)
   const answers = (s.answers ?? {}) as Answers
   const lang = ['en', 'es', 'pt'].includes(String(b.lang)) ? String(b.lang) : 'en'
-  const host = gcal.hostFor(lang)
+  const host = action === 'feedback' ? gcal.hostFor(lang) : await hostOf(id, lang)
 
   if (action === 'feedback') {
     if (s.feedback && s.feedback.lang === lang) return json({ feedback: s.feedback }) // one written in another language is made again
@@ -102,7 +114,7 @@ Deno.serve(async req => {
     if (cfg.qualified_only && !isQualified(answers)) return json({ allowed: false, slots: [] })
     const { data: mine } = await db.from('call_bookings').select('starts_at, cancel_token, meet_url, email').eq('session_id', id).eq('status', 'confirmed').maybeSingle()
     const { starts, calendarOk } = await slotsFor(cfg, host)
-    return json({ allowed: true, tz: cfg.tz, duration: cfg.duration_min, host: gcal.HOSTS[host].name, connected: gcal.connected(host), calendarOk, slots: starts.map(t => new Date(t).toISOString()), booking: mine ? { start: mine.starts_at, token: mine.cancel_token, meet: mine.meet_url, email: mine.email } : null })
+    return json({ allowed: true, tz: cfg.tz, duration: cfg.duration_min, hostId: host, host: gcal.HOSTS[host].name, connected: gcal.connected(host), calendarOk, slots: starts.map(t => new Date(t).toISOString()), booking: mine ? { start: mine.starts_at, token: mine.cancel_token, meet: mine.meet_url, email: mine.email } : null })
   }
 
   if (action === 'book') {
