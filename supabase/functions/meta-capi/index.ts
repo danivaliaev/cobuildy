@@ -74,6 +74,11 @@ Deno.serve(async req => {
       stamp.capi_schedule_at = now
     }
   } else if (!s.capi_lead_at) {
+    // In the booking funnels the lead's email is known once they booked a slot or asked for a call-back: add it (hashed) for better matching.
+    const { data: bk } = await db.from('call_bookings').select('email').eq('session_id', id).eq('status', 'confirmed').maybeSingle()
+    const { data: cb } = bk?.email ? { data: null } : await db.from('callback_requests').select('email').eq('session_id', id).maybeSingle()
+    const em = String(bk?.email ?? cb?.email ?? '').trim().toLowerCase()
+    if (em) (user_data as Record<string, unknown>).em = [await sha256(em)]
     events.push({ ...base, event_name: 'Lead', event_id: `${id}-lead`, custom_data: { content_name: `funnel_${lang}`, value: isQualified ? 1 : 0, currency: 'EUR', score: s.score ?? undefined, qualified: isQualified } })
     stamp.capi_lead_at = now
   }
