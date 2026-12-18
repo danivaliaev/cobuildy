@@ -223,7 +223,7 @@ export function Funnel({ variant = 'meta' }: { variant?: 'meta' | 'test' }) {
     <div className="fn">
       {gate && lang === 'pt' && phase !== 'think' && phase !== 'result' && (
         <div className="fn-hostbar"><img src="/joao.jpg" alt="João Loureiro" width={40} height={40} />
-          <div><b>João Loureiro</b><span>Relações com Promotores, Cobuildy</span></div></div>
+          <div><b>João Loureiro</b><span>Relações com Promotores, Portugal</span></div></div>
       )}
       <header className="fn-top"><span className="fn-logo">Cobuildy</span>
         <nav className="fn-lang" aria-label="Language">
