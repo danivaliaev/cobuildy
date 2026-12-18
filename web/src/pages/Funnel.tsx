@@ -20,6 +20,13 @@ type Step = 'strategy' | 'geo' | 'stage' | 'gdv' | 'ask' | 'equity' | 'permit'
 const STEPS: Step[] = ['strategy', 'geo', 'stage', 'gdv', 'ask', 'equity', 'permit']
 /** `variant="test"` is /meta-test: the same questions, then an AI assessment and a call booked with Pedro (Spanish, English) or João (Portuguese). It tracks exactly like /meta (pixel and server events, same ids) and adds a Schedule event when a call is booked. Its leads are tagged entry=meta-test.
  *  Opening any address with ?notrack=1 turns tracking off for that browser tab, for internal tests. */
+/** Who is shown in the bar on the first screen: photo, name, job and country. */
+const BAR_HOSTS: Record<string, Partial<Record<'es' | 'pt', { full: string; photo: string; role: string }>>> = {
+  joao: { pt: { full: 'João Loureiro', photo: '/joao.jpg', role: 'Relações com Promotores, Portugal' } },
+  pedro: { es: { full: 'Pedro Pacios', photo: '/pedro.jpg', role: 'Relaciones con Promotores, España' } },
+  gonzalo: { es: { full: 'Gonzalo Giovannelli', photo: '/gonzalo.jpg', role: 'Responsable de Relaciones con Promotores, España' } },
+}
+
 export function Funnel({ variant = 'meta' }: { variant?: 'meta' | 'test' }) {
   const isTest = variant === 'test'
   const muted = useMemo(() => { try { if (new URLSearchParams(window.location.search).get('notrack') === '1') sessionStorage.setItem('cb.notrack', '1'); return sessionStorage.getItem('cb.notrack') === '1' } catch { return false } }, [])
@@ -46,6 +53,16 @@ export function Funnel({ variant = 'meta' }: { variant?: 'meta' | 'test' }) {
   const [sentHost, setSentHost] = useState('pedro')
   const [phase, setPhase] = useState<'ask' | 'contact' | 'phone' | 'email' | 'think' | 'result'>('ask')
   const sid = useMemo(() => sessionId(isTest ? TEST_KEY : undefined), [isTest])
+  const [barHost, setBarHost] = useState<string | null>(lang === 'pt' ? 'joao' : null)
+  useEffect(() => {
+    if (!gate || lang !== 'es') return
+    let live = true, tries = 0, timer = 0
+    // The session row exists once step 0 is saved; the server then picks Pedro or Gonzalo and keeps the choice. Retried briefly in case the save is still on its way.
+    const ask = () => { tries++; void supabase.functions.invoke('funnel-call', { body: { action: 'host', id: sid, lang } }).then(r => { const h = (r.data as { hostId?: string } | null)?.hostId; if (!live) return; if (h) setBarHost(h); else if (tries < 3) timer = window.setTimeout(ask, 1500) }, () => { if (live && tries < 3) timer = window.setTimeout(ask, 1500) }) }
+    timer = window.setTimeout(ask, 600)
+    return () => { live = false; window.clearTimeout(timer) }
+  }, [gate, lang, sid])
+  const bar = barHost ? BAR_HOSTS[barHost]?.[lang === 'pt' ? 'pt' : 'es'] : undefined
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [contactBad, setContactBad] = useState<'name' | 'phone' | null>(null)
@@ -221,9 +238,9 @@ export function Funnel({ variant = 'meta' }: { variant?: 'meta' | 'test' }) {
 
   return (
     <div className="fn">
-      {gate && lang === 'pt' && phase !== 'think' && phase !== 'result' && (
-        <div className="fn-hostbar"><img src="/joao.jpg" alt="João Loureiro" width={40} height={40} />
-          <div><b>João Loureiro</b><span>Relações com Promotores, Portugal</span></div></div>
+      {gate && bar && phase !== 'think' && phase !== 'result' && (
+        <div className="fn-hostbar"><img src={bar.photo} alt={bar.full} width={40} height={40} />
+          <div><b>{bar.full}</b><span>{bar.role}</span></div></div>
       )}
       <header className="fn-top"><span className="fn-logo">Cobuildy</span>
         <nav className="fn-lang" aria-label="Language">

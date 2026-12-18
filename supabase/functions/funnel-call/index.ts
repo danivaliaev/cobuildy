@@ -134,6 +134,14 @@ Deno.serve(async req => {
   }
 
   if (!id) return json({ error: 'bad id' }, 400)
+  // The manager shown from the first screen (Spanish: Pedro or Gonzalo in turns). Needs only that the session exists; the database keeps the choice, so the lead never changes manager.
+  if (action === 'host') {
+    if (!UUID.test(id)) return json({ error: 'bad id' }, 400)
+    const { data: row } = await db.from('funnel_sessions').select('id').eq('id', id).maybeSingle()
+    if (!row) return json({ error: 'no lead' }, 404)
+    const lg = ['en', 'es', 'pt'].includes(String(b.lang)) ? String(b.lang) : 'en'
+    return json({ hostId: await hostOf(id, lg) })
+  }
   const s = await session(id, action === 'slots' || action === 'book' || action === 'callback' || action === 'register' || action === 'feedback' || action === 'phone' || action === 'email')
   if (!s) return json({ error: 'no lead' }, 404)
   const answers = (s.answers ?? {}) as Answers
