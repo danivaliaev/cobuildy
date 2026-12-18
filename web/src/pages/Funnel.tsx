@@ -316,7 +316,7 @@ export function Funnel({ variant = 'meta' }: { variant?: 'meta' | 'test' }) {
                 <input autoFocus type="tel" inputMode="tel" autoComplete="tel" aria-label={L.phoneAria} placeholder={L.phonePh} maxLength={24} value={gPhone}
                   onChange={e => { setGPhone(e.target.value); setGBad(null) }} aria-invalid={gBad === 'phone'} />
                 <input className="fn-hp" tabIndex={-1} autoComplete="off" aria-hidden="true" name="website" value={gHp} onChange={e => setGHp(e.target.value)} />
-                {gBad && <span className="fn-bad" role="alert">{gBad === 'phone' ? L.phoneBad : T.failed}</span>}
+                {gBad && <span className="fn-bad" role="alert">{gBad === 'phone' ? L.phoneBad : T.gateFailed}</span>}
                 <button className="fn-cta" type="submit" disabled={gBusy}>{gBusy ? T.gateSending : T.gatePhoneBtn}</button>
                 <span className="fn-fine">{T.gatePhoneFine} <a href={privacyHref(lang)}>{L.privacy}</a></span>
               </form>
@@ -333,7 +333,7 @@ export function Funnel({ variant = 'meta' }: { variant?: 'meta' | 'test' }) {
                   <input autoFocus type="email" inputMode="email" autoComplete="email" aria-label={T.emailLabel} placeholder={T.emailPh} maxLength={200} value={gEmail}
                     onChange={e => { setGEmail(e.target.value); setGBad(null) }} aria-invalid={gBad === 'email'} />
                   <input className="fn-hp" tabIndex={-1} autoComplete="off" aria-hidden="true" name="website" value={gHp} onChange={e => setGHp(e.target.value)} />
-                  {gBad && <span className="fn-bad" role="alert">{gBad === 'email' ? T.emailBad : T.failed}</span>}
+                  {gBad && <span className="fn-bad" role="alert">{gBad === 'email' ? T.emailBad : T.gateFailed}</span>}
                   <button className="fn-cta" type="submit" disabled={gBusy}>{gBusy ? T.gateSending : T.gateEmailBtn}</button>
                   <span className="fn-fine">{T.gateEmailFine} <a href={privacyHref(lang)}>{L.privacy}</a></span>
                 </form>
