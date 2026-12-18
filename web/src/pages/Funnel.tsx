@@ -43,6 +43,7 @@ export function Funnel({ variant = 'meta' }: { variant?: 'meta' | 'test' }) {
   const [unit, setUnit] = useState<Unit>('m')
   const [places, setPlaces] = useState<Places | null>(null)
   const [pending, setPending] = useState<string | null>(null) // a typed place we could not place in a region yet
+  const [sentHost, setSentHost] = useState('pedro')
   const [phase, setPhase] = useState<'ask' | 'contact' | 'phone' | 'email' | 'think' | 'result'>('ask')
   const sid = useMemo(() => sessionId(isTest ? TEST_KEY : undefined), [isTest])
   const [name, setName] = useState('')
@@ -140,9 +141,8 @@ export function Funnel({ variant = 'meta' }: { variant?: 'meta' | 'test' }) {
     if (!complete(a) || gBusy) return
     setGBusy(true); setGBad(null)
     const { data, error } = await supabase.functions.invoke('funnel-call', { body: { action: 'email', id: sid, email: mail, lang, hp: gHp } })
-    setGBusy(false)
-    if (error || !data?.sent) return setGBad('failed')
-    setSentTo(mail); finish(a, null)
+    if (error || !data?.sent) { setGBusy(false); return setGBad('failed') }
+    setSentTo(mail); setSentHost(typeof data.hostId === 'string' ? data.hostId : 'pedro'); finish(a, null, true)
   }
 
   /** Lead and QualifiedLead, in the browser and from the server (same event ids, so Meta counts each once). */
@@ -156,17 +156,18 @@ export function Funnel({ variant = 'meta' }: { variant?: 'meta' | 'test' }) {
     }
   }
 
-  function finish(done: Complete, contact: { name: string; phone: string } | null) {
+  function finish(done: Complete, contact: { name: string; phone: string } | null, instant = false) {
     const n = numbers(done)
     const sc = score(done)
     const lic = PERMITS.find(p => p.v === done.permit)!.license
     try { localStorage.setItem(CARRY_KEY, JSON.stringify(toCarry(done, sc.total, { sid, ...(contact ?? {}) }))) } catch { /* private mode: the answers are simply not carried over */ }
-    setPhase('think'); setShown(0)
-    const timer = window.setInterval(() => setShown(s => Math.min(L.checks.length, s + 1)), 750)
-    const wait = new Promise(r => window.setTimeout(r, 750 * L.checks.length + 500))
+    // gated flow: the lead was already told the assessment is ready, so no "analysing" animation
+    if (!instant) { setPhase('think'); setShown(0) }
+    const timer = instant ? 0 : window.setInterval(() => setShown(s => Math.min(L.checks.length, s + 1)), 750)
+    const wait = instant ? Promise.resolve() : new Promise(r => window.setTimeout(r, 750 * L.checks.length + 500))
     const call = supabase.rpc('funnel_match', { p_geo: done.geo, p_ask: done.ask, p_license: lic, p_ltc: Math.round(n.ltc * 1000) / 1000, p_margin: Math.round(n.margin * 1000) / 1000 })
       .then(({ data }) => (data as Matches | null) ?? null, () => null)
-    void Promise.all([wait, call]).then(([, m]) => { window.clearInterval(timer); setMatches(m); setPhase('result'); track('FunnelCompleted', true, { score: sc.total }); void save(sid, { result: { score: sc.total, matches: m } }) })
+    void Promise.all([wait, call]).then(([, m]) => { if (timer) window.clearInterval(timer); setGBusy(false); setMatches(m); setPhase('result'); track('FunnelCompleted', true, { score: sc.total }); void save(sid, { result: { score: sc.total, matches: m } }) })
   }
 
   const pick = (p: Place) => next({ geo: p.geo, city: p.label })
@@ -350,7 +351,7 @@ export function Funnel({ variant = 'meta' }: { variant?: 'meta' | 'test' }) {
           )}
 
           {phase === 'result' && result && !inCard && resultSection}
-          {inCard && <MetaTestResult scoreSlot={resultSection} knownPhone={knownPhone ?? undefined} knownEmail={sentTo ?? undefined} notice={sentTo ? T.gateSent(sentTo) : undefined} sid={sid} lang={lang} answers={a} who={who} late={late} onSkip={() => void unlock()} onBooked={contact => {
+          {inCard && <MetaTestResult scoreSlot={resultSection} knownPhone={knownPhone ?? undefined} knownEmail={sentTo ?? undefined} notice={sentTo ? <>{T.gateThanks(sentTo)} {T.gateDlLead} <a href={`/brochures/Cobuildy_Brochure_${lang === 'pt' ? 'PT' : 'ES'}_${sentHost === 'joao' ? 'Joao' : sentHost === 'gonzalo' ? 'Gonzalo' : 'Pedro'}.pdf`} target="_blank" rel="noopener">{T.gateDl}</a>. {T.gateBelow}</> : undefined} sid={sid} lang={lang} answers={a} who={who} late={late} onSkip={() => void unlock()} onBooked={contact => {
             if (late) { setWho(contact); fireLead(a) } // the contact is known only now, so the Lead is counted at the booking
             const q = qualified(a), sc = score(a).total
             track('Schedule', false, { content_name: `call_${lang}`, score: sc, qualified: q }, `${sid}-schedule`)

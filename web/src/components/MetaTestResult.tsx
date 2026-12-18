@@ -21,7 +21,7 @@ const HOSTS: Record<string, { name: string; full: string; photo: string }> = {
 const zone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone } catch { return 'UTC' } }
 
 /** /meta-test only: the call booking first (so it is never pushed off screen), then the AI assessment. */
-export function MetaTestResult({ sid, lang, answers, who, onSkip, onBooked, onCallback, onRegister, scoreSlot, knownPhone, knownEmail, notice }: { sid: string; lang: Lang; answers: Complete; who: { name: string; phone: string } | null; late?: boolean; onSkip: () => void; onBooked?: (contact: { name: string; phone: string }) => void; onCallback?: (contact: { name: string; phone: string }) => void; onRegister?: (contact: { name: string; phone: string }) => void; scoreSlot?: ReactNode; knownPhone?: string; knownEmail?: string; notice?: string }) {
+export function MetaTestResult({ sid, lang, answers, who, onSkip, onBooked, onCallback, onRegister, scoreSlot, knownPhone, knownEmail, notice }: { sid: string; lang: Lang; answers: Complete; who: { name: string; phone: string } | null; late?: boolean; onSkip: () => void; onBooked?: (contact: { name: string; phone: string }) => void; onCallback?: (contact: { name: string; phone: string }) => void; onRegister?: (contact: { name: string; phone: string }) => void; scoreSlot?: ReactNode; knownPhone?: string; knownEmail?: string; notice?: ReactNode }) {
   const L = TEST[lang]
   // The server decides who the lead talks to (João for Portuguese, Pedro or Gonzalo in turns for Spanish) and says so with the slots; the card shows that person.
   const tz = useMemo(zone, [])
