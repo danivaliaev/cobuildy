@@ -31,8 +31,8 @@ export function Funnel({ variant = 'meta' }: { variant?: 'meta' | 'test' }) {
   /** The booking version: /meta-test, and the Spanish ad links (/es/meta, /es/meta-test), so the Spanish campaign keeps its link. */
   const book = isTest || es
   const late = (isTest && lang === 'pt') || es
-  /** The gated version (Spanish /meta-test, or any Spanish address opened with ?gate=1): after the 7 questions only a phone number is asked, then an email for the brochure PDF, and only then the assessment. */
-  const gate = es && (isTest || new URLSearchParams(window.location.search).get('gate') === '1')
+  /** The gated version, on every Spanish address (/es/meta, /es/meta-test, /es/start): after the 7 questions only a phone number is asked, then an email for the brochure PDF, and only then the assessment. ?gate=0 switches it off (for comparing with the old flow). */
+  const gate = es && new URLSearchParams(window.location.search).get('gate') !== '0'
   const T = TEST[lang]
   const eur = (n: number) => eurFor(n, lang)
   const regionLabel = (v: string, city?: string) => (city && L.island[city]) || L.region[v] || REGIONS.find(r => r.v === v)?.label || v
