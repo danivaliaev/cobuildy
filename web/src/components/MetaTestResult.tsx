@@ -21,7 +21,7 @@ const HOSTS: Record<string, { name: string; full: string; photo: string }> = {
 const zone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone } catch { return 'UTC' } }
 
 /** /meta-test only: the call booking first (so it is never pushed off screen), then the AI assessment. */
-export function MetaTestResult({ sid, lang, answers, who, onSkip, onBooked, onCallback, onRegister, scoreSlot, knownPhone, knownEmail, notice }: { sid: string; lang: Lang; answers: Complete; who: { name: string; phone: string } | null; late?: boolean; onSkip: () => void; onBooked?: (contact: { name: string; phone: string }) => void; onCallback?: (contact: { name: string; phone: string }) => void; onRegister?: (contact: { name: string; phone: string }) => void; scoreSlot?: ReactNode; knownPhone?: string; knownEmail?: string; notice?: ReactNode }) {
+export function MetaTestResult({ sid, lang, answers, who, onSkip, onBooked, onCallback, onRegister, scoreSlot, knownPhone, knownEmail, notice, gated }: { sid: string; lang: Lang; answers: Complete; who: { name: string; phone: string } | null; late?: boolean; onSkip: () => void; onBooked?: (contact: { name: string; phone: string }) => void; onCallback?: (contact: { name: string; phone: string }) => void; onRegister?: (contact: { name: string; phone: string }) => void; scoreSlot?: ReactNode; knownPhone?: string; knownEmail?: string; notice?: ReactNode; gated?: boolean }) {
   const L = TEST[lang]
   // The server decides who the lead talks to (João for Portuguese, Pedro or Gonzalo in turns for Spanish) and says so with the slots; the card shows that person.
   const tz = useMemo(zone, [])
@@ -128,15 +128,15 @@ export function MetaTestResult({ sid, lang, answers, who, onSkip, onBooked, onCa
 
   return (
     <>
-      <p className="fn-below" role="status">{notice ?? L.below}</p>
+      {!gated && <p className="fn-below" role="status">{notice ?? L.below}</p>}
       <section className="fn-result fn-pedro" aria-label={hostReady ? (who ? L.pedroHi(first, host.name) : L.lateHi(host.name)) : L.loadingSlots}>
         <div className="fn-host">
           {!hostReady ? <span className="fn-avatar" aria-hidden="true" /> : photo ? <img src={host.photo} alt={host.name} width={64} height={64} onError={() => setPhoto(false)} /> : <span className="fn-avatar" aria-hidden="true">{host.name[0]}</span>}
-          <div><h2>{!hostReady ? L.loadingSlots : who ? L.pedroHi(first, host.name) : L.lateHi(host.name)}</h2><span className="fn-fine">{hostReady ? `${host.full} · ${L.pedroRole}` : ' '}</span></div>
+          <div>{gated ? <b>{hostReady ? host.full : ' '}</b> : <h2>{!hostReady ? L.loadingSlots : who ? L.pedroHi(first, host.name) : L.lateHi(host.name)}</h2>}<span className="fn-fine">{hostReady ? (gated ? L.pedroRole : `${host.full} · ${L.pedroRole}`) : ' '}</span></div>
         </div>
-        <p>{L.pedroBody}</p>
+        {gated ? <p role="status">{notice}</p> : <p>{L.pedroBody}</p>}
 
-        {done ? (
+        {gated ? null : done ? (
           <div className="fn-done" role="status">
             <h3>{L.doneTitle}</h3>
             <p><b>{L.doneWhen(`${fmtDay(done.start)}, ${fmtTime(done.start)}`, tz)}</b></p>

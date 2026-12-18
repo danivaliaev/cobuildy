@@ -202,10 +202,10 @@ export function Funnel({ variant = 'meta' }: { variant?: 'meta' | 'test' }) {
   const inCard = book && phase === 'result' && !!result && !!(who || late) && complete(a)
   const resultSection = result ? (
             <section className="fn-result" aria-label={L.resultTitle}>
-              <h2>{L.resultTitle}</h2>
-              <div className="fn-score"><span className="fn-big">{result.total}</span><span className="fn-of">/100</span><span className="fn-lbl">{L.readiness}</span></div>
-              <div className="fn-bar" aria-hidden="true"><i style={{ width: `${result.total}%` }} /></div>
-              <p>{L.verdict[verdictKey(result.total)]}</p>
+              {!gate && <h2>{L.resultTitle}</h2>}
+              {!gate && <div className="fn-score"><span className="fn-big">{result.total}</span><span className="fn-of">/100</span><span className="fn-lbl">{L.readiness}</span></div>}
+              {!gate && <div className="fn-bar" aria-hidden="true"><i style={{ width: `${result.total}%` }} /></div>}
+              {!gate && <p>{L.verdict[verdictKey(result.total)]}</p>}
               {matches && <>
                 <h3>{L.matchesTitle}</h3>
                 <ul className="fn-matches">
@@ -351,7 +351,7 @@ export function Funnel({ variant = 'meta' }: { variant?: 'meta' | 'test' }) {
           )}
 
           {phase === 'result' && result && !inCard && resultSection}
-          {inCard && <MetaTestResult scoreSlot={resultSection} knownPhone={knownPhone ?? undefined} knownEmail={sentTo ?? undefined} notice={sentTo ? <>{T.gateThanks(sentTo)} {T.gateDlLead} <a href={`/brochures/Cobuildy_Brochure_${lang === 'pt' ? 'PT' : 'ES'}_${sentHost === 'joao' ? 'Joao' : sentHost === 'gonzalo' ? 'Gonzalo' : 'Pedro'}.pdf`} target="_blank" rel="noopener">{T.gateDl}</a>. {T.gateBelow}</> : undefined} sid={sid} lang={lang} answers={a} who={who} late={late} onSkip={() => void unlock()} onBooked={contact => {
+          {inCard && <MetaTestResult gated={gate} scoreSlot={resultSection} knownPhone={knownPhone ?? undefined} knownEmail={sentTo ?? undefined} notice={sentTo ? <>{T.gateThanks(sentTo)} {T.gateDlLead} <a href={`/brochures/Cobuildy_Brochure_${lang === 'pt' ? 'PT' : 'ES'}_${sentHost === 'joao' ? 'Joao' : sentHost === 'gonzalo' ? 'Gonzalo' : 'Pedro'}.pdf`} target="_blank" rel="noopener">{T.gateDl}</a>. {T.gateBelow}</> : undefined} sid={sid} lang={lang} answers={a} who={who} late={late} onSkip={() => void unlock()} onBooked={contact => {
             if (late) { setWho(contact); fireLead(a) } // the contact is known only now, so the Lead is counted at the booking
             const q = qualified(a), sc = score(a).total
             track('Schedule', false, { content_name: `call_${lang}`, score: sc, qualified: q }, `${sid}-schedule`)
