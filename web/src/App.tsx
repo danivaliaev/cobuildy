@@ -6,6 +6,7 @@ import { Login } from './pages/Login'
 import { PrivacyPolicy } from './pages/PrivacyPolicy'
 import { Funnel } from './pages/Funnel'
 import { Join } from './pages/Join'
+import { Thanks } from './pages/Thanks'
 import { detectLang, tr, useT } from './i18n'
 import { Onboarding } from './pages/Onboarding'
 import { peekWelcome } from './lib/carry'
@@ -67,6 +68,7 @@ export function App() {
   if (/^\/((es|pt)\/)?meta-test\/?$/.test(window.location.pathname)) return <Funnel variant="test" />
   if (/^\/((es|pt)\/)?(meta|start)\/?$/.test(window.location.pathname)) return <Funnel />
   if (/^\/join\/?$/.test(window.location.pathname)) return <Join />
+  if (/^\/gracias\/?$/.test(window.location.pathname)) return <Thanks />
   if (/^\/((es|pt)\/)?privacy\/?$/.test(window.location.pathname)) return <PrivacyPolicy />
   if (loading) return <div className="login"><span className="muted">{tr('Loading…', 'Cargando…')}</span></div>
   if (!session) return <SignedOut />

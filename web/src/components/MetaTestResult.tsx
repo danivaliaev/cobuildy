@@ -21,7 +21,7 @@ const HOSTS: Record<string, { name: string; full: string; photo: string }> = {
 const zone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone } catch { return 'UTC' } }
 
 /** /meta-test only: the call booking first (so it is never pushed off screen), then the AI assessment. */
-export function MetaTestResult({ sid, lang, answers, who, onSkip, onBooked, onCallback, onRegister, scoreSlot }: { sid: string; lang: Lang; answers: Complete; who: { name: string; phone: string } | null; late?: boolean; onSkip: () => void; onBooked?: (contact: { name: string; phone: string }) => void; onCallback?: (contact: { name: string; phone: string }) => void; onRegister?: (contact: { name: string; phone: string }) => void; scoreSlot?: ReactNode }) {
+export function MetaTestResult({ sid, lang, answers, who, onSkip, onBooked, onCallback, onRegister, scoreSlot, knownPhone, knownEmail, notice }: { sid: string; lang: Lang; answers: Complete; who: { name: string; phone: string } | null; late?: boolean; onSkip: () => void; onBooked?: (contact: { name: string; phone: string }) => void; onCallback?: (contact: { name: string; phone: string }) => void; onRegister?: (contact: { name: string; phone: string }) => void; scoreSlot?: ReactNode; knownPhone?: string; knownEmail?: string; notice?: string }) {
   const L = TEST[lang]
   // The server decides who the lead talks to (João for Portuguese, Pedro or Gonzalo in turns for Spanish) and says so with the slots; the card shows that person.
   const tz = useMemo(zone, [])
@@ -29,16 +29,16 @@ export function MetaTestResult({ sid, lang, answers, who, onSkip, onBooked, onCa
   const [slots, setSlots] = useState<Slots | null | undefined>(undefined)
   const [day, setDay] = useState<string | null>(null)
   const [start, setStart] = useState<string | null>(null)
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState(knownEmail ?? '')
   const [hp, setHp] = useState('')
   const [nm, setNm] = useState('')
-  const [ph, setPh] = useState('')
+  const [ph, setPh] = useState(knownPhone ?? '')
   const [bad, setBad] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState<Done | null>(null)
   const [photo, setPhoto] = useState(true)
   const [mode, setMode] = useState<'choose' | 'book' | 'call' | 'reg'>('choose')
-  const [cbPh, setCbPh] = useState(who?.phone ?? '')
+  const [cbPh, setCbPh] = useState(who?.phone ?? knownPhone ?? '')
   const [cbDone, setCbDone] = useState<string | null>(null) // the phone we will call
   const [regDone, setRegDone] = useState<string | null>(null) // the email the registration link went to
   const host = HOSTS[slots?.hostId ?? ''] ?? (lang === 'pt' ? HOSTS.joao : HOSTS.pedro)
@@ -128,7 +128,7 @@ export function MetaTestResult({ sid, lang, answers, who, onSkip, onBooked, onCa
 
   return (
     <>
-      <p className="fn-below" role="status">{L.below}</p>
+      <p className="fn-below" role="status">{notice ?? L.below}</p>
       <section className="fn-result fn-pedro" aria-label={hostReady ? (who ? L.pedroHi(first, host.name) : L.lateHi(host.name)) : L.loadingSlots}>
         <div className="fn-host">
           {!hostReady ? <span className="fn-avatar" aria-hidden="true" /> : photo ? <img src={host.photo} alt={host.name} width={64} height={64} onError={() => setPhoto(false)} /> : <span className="fn-avatar" aria-hidden="true">{host.name[0]}</span>}

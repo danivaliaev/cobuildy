@@ -117,9 +117,113 @@ function leadRegister(lang: Lang, d: Record<string, unknown>): Rendered {
   return { subject: c.subject, html, text }
 }
 
+
+const HL = {
+  es: { title: 'Nuevo lead: ha dejado su teléfono', intro: 'Un promotor ha completado la evaluación y ha dejado su teléfono. Llámale cuanto antes: la probabilidad de contacto cae muy rápido con los minutos.', phone: 'Teléfono', summary: 'Resumen', qual: 'Cualificado', yes: 'Sí (≥ €500K)', no: 'No (< €500K)', subject: (p: string) => `Nuevo lead · ${p}`, footer: 'Aviso automático de Cobuildy.' },
+  pt: { title: 'Novo lead: deixou o telefone', intro: 'Um promotor concluiu a avaliação e deixou o telefone. Ligue o mais depressa possível: a probabilidade de contacto cai muito com os minutos.', phone: 'Telefone', summary: 'Resumo', qual: 'Qualificado', yes: 'Sim (≥ €500K)', no: 'Não (< €500K)', subject: (p: string) => `Novo lead · ${p}`, footer: 'Aviso automático da Cobuildy.' },
+  en: { title: 'New lead: left their phone number', intro: 'A developer finished the assessment and left a phone number. Call as soon as you can: the odds of reaching them fall quickly with every minute.', phone: 'Phone', summary: 'Summary', qual: 'Qualified', yes: 'Yes (≥ €500K)', no: 'No (< €500K)', subject: (p: string) => `New lead · ${p}`, footer: 'Automatic notice from Cobuildy.' },
+} as const
+
+/** Notice to the host the moment a lead leaves a phone number in the gated funnel. */
+function hostNewLead(lang: Lang, d: Record<string, unknown>): Rendered {
+  const c = HL[lang]
+  const phone = str(d.phone, 60) || '—'
+  const { html, text } = layout({
+    lang, title: c.title, intro: c.intro,
+    rows: [[c.phone, phone], [c.summary, str(d.summary, 400)], [c.qual, d.qualified === true ? c.yes : d.qualified === false ? c.no : '']],
+    footer: c.footer,
+  })
+  return { subject: c.subject(phone), html, text }
+}
+
+const HU = {
+  es: { title: 'Lead con financiación urgente', intro: 'Un lead ha indicado que necesita la financiación en menos de 30 días. Contáctale hoy.', phone: 'Teléfono', email: 'Email', summary: 'Resumen', subject: (p: string) => `URGENTE (< 30 días) · ${p}`, footer: 'Aviso automático de Cobuildy.' },
+  pt: { title: 'Lead com financiamento urgente', intro: 'Um lead indicou que precisa do financiamento em menos de 30 dias. Contacte hoje.', phone: 'Telefone', email: 'Email', summary: 'Resumo', subject: (p: string) => `URGENTE (< 30 dias) · ${p}`, footer: 'Aviso automático da Cobuildy.' },
+  en: { title: 'Lead with urgent funding need', intro: 'A lead said they need the funding within 30 days. Contact them today.', phone: 'Phone', email: 'Email', summary: 'Summary', subject: (p: string) => `URGENT (< 30 days) · ${p}`, footer: 'Automatic notice from Cobuildy.' },
+} as const
+
+/** Notice to the host when a lead clicks "within 30 days" in the brochure email. */
+function hostUrgent(lang: Lang, d: Record<string, unknown>): Rendered {
+  const c = HU[lang]
+  const phone = str(d.phone, 60) || '—'
+  const { html, text } = layout({
+    lang, title: c.title, intro: c.intro,
+    rows: [[c.phone, phone], [c.email, str(d.email, 200)], [c.summary, str(d.summary, 400)]], footer: c.footer,
+  })
+  return { subject: c.subject(phone), html, text }
+}
+
+const BR = {
+  es: {
+    subject: (h: string) => `${h} de Cobuildy: brochure con condiciones orientativas para tu proyecto`,
+    hi: 'Hola,',
+    p1: (h: string) => `Soy ${h}, de Relaciones con Promotores en Cobuildy. Somos un equipo de Barcelona que conecta a promotores de España y Portugal con inversores de deuda y capital propio.`,
+    p2: 'Has completado la evaluación de tu proyecto. Aquí tienes la brochure: cómo trabajamos, las condiciones orientativas para proyectos como el tuyo (LTC, coste, plazos) y lo que piden los inversores.',
+    brochure: 'Ver la brochure (PDF)',
+    p3: 'En cobuildy.com puedes presentar tu proyecto a nuestra red de inversores: creas la ficha en unos 10 minutos y solo se comparte con los que encajan con tu tamaño, ubicación y fase.',
+    register: 'Crear mi proyecto en Cobuildy',
+    q: '¿Cuándo necesitas la financiación?',
+    opts: ['En menos de 30 días', 'Entre 1 y 3 meses', 'En 3–6 meses o más tarde'],
+    p4: 'Basta con un clic. Si prefieres hablar, responde a este correo.',
+    bye: 'Un saludo,', footer: 'Recibes este correo porque has completado la evaluación en cobuildy.com. Cobuildy · Barcelona',
+  },
+  pt: {
+    subject: (h: string) => `${h} da Cobuildy: brochura com condições indicativas para o seu projeto`,
+    hi: 'Olá,',
+    p1: (h: string) => `Sou ${h}, de Relações com Promotores na Cobuildy. Somos uma equipa de Barcelona que liga promotores de Espanha e Portugal a investidores de dívida e capital próprio.`,
+    p2: 'Concluiu a avaliação do seu projeto. Aqui tem a brochura: como trabalhamos, as condições indicativas para projetos como o seu (LTC, custo, prazos) e o que pedem os investidores.',
+    brochure: 'Ver a brochura (PDF)',
+    p3: 'Em cobuildy.com pode apresentar o seu projeto à nossa rede de investidores: cria a ficha em cerca de 10 minutos e só é partilhada com os que se ajustam à sua dimensão, localização e fase.',
+    register: 'Criar o meu projeto na Cobuildy',
+    q: 'Quando precisa do financiamento?',
+    opts: ['Em menos de 30 dias', 'Entre 1 e 3 meses', 'Em 3–6 meses ou mais tarde'],
+    p4: 'Basta um clique. Se preferir falar, responda a este email.',
+    bye: 'Cumprimentos,', footer: 'Recebe este email porque concluiu a avaliação em cobuildy.com. Cobuildy · Barcelona',
+  },
+  en: {
+    subject: (h: string) => `${h} from Cobuildy: brochure with indicative terms for your project`,
+    hi: 'Hello,',
+    p1: (h: string) => `I am ${h}, Developer Relations at Cobuildy. We are a Barcelona team that connects developers in Spain and Portugal with debt and equity investors.`,
+    p2: 'You have completed the assessment of your project. Here is the brochure: how we work, indicative terms for projects like yours (LTC, cost, terms) and what investors ask for.',
+    brochure: 'View the brochure (PDF)',
+    p3: 'On cobuildy.com you can present your project to our investor network: the profile takes about 10 minutes and is shared only with investors that fit your size, location and stage.',
+    register: 'Create my project on Cobuildy',
+    q: 'When do you need the funding?',
+    opts: ['Within 30 days', 'In 1 to 3 months', 'In 3–6 months or later'],
+    p4: 'One click is enough. If you prefer to talk, just reply to this email.',
+    bye: 'Best regards,', footer: 'You receive this email because you completed the assessment on cobuildy.com. Cobuildy · Barcelona',
+  },
+} as const
+
+/** The email after the lead leaves an address: a short note from the host, the brochure, the platform, and a one-click question about urgency. */
+function leadBrochure(lang: Lang, d: Record<string, unknown>): Rendered {
+  const c = BR[lang]
+  const host = str(d.hostName, 80) || 'Cobuildy'
+  const brochure = safeUrl(d.brochureUrl), register = safeUrl(d.registerUrl)
+  const u = (d.urgencyUrls && typeof d.urgencyUrls === 'object' ? d.urgencyUrls : {}) as Record<string, unknown>
+  const urls = [safeUrl(u.d30), safeUrl(u.m13), safeUrl(u.later)]
+  const p = 'margin:0 0 14px;font:15px/1.55 Arial,Helvetica,sans-serif;color:#1f2937'
+  const btn = (label: string, url: string, solid: boolean) => url ? `<a href="${esc(url)}" style="display:inline-block;margin:0 8px 8px 0;font:600 14px Arial,Helvetica,sans-serif;text-decoration:none;padding:11px 16px;border-radius:8px;${solid ? 'background:#0f3d2e;color:#ffffff' : 'background:#ffffff;color:#0f3d2e;border:1.5px solid #0f3d2e'}">${esc(label)}</a>` : ''
+  const html = `<!DOCTYPE html><html lang="${lang}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>${esc(c.subject(host))}</title></head>
+<body style="margin:0;padding:0;background:#ffffff"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" style="padding:24px 16px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px"><tr><td>
+<p style="${p}">${esc(c.hi)}</p><p style="${p}">${esc(c.p1(host))}</p><p style="${p}">${esc(c.p2)}</p>
+<p style="margin:0 0 20px">${btn(c.brochure, brochure, true)}</p>
+<p style="${p}">${esc(c.p3)}</p><p style="margin:0 0 20px">${btn(c.register, register, false)}</p>
+<p style="margin:0 0 10px;font:600 15px Arial,Helvetica,sans-serif;color:#111827">${esc(c.q)}</p>
+<p style="margin:0 0 14px">${btn(c.opts[0], urls[0], false)}${btn(c.opts[1], urls[1], false)}${btn(c.opts[2], urls[2], false)}</p>
+<p style="${p}">${esc(c.p4)}</p><p style="${p}">${esc(c.bye)}<br>${esc(host)}<br>Cobuildy · cobuildy.com</p>
+<p style="margin:18px 0 0;font:12px/1.5 Arial,Helvetica,sans-serif;color:#9ca3af">${esc(c.footer)}</p>
+</td></tr></table></td></tr></table></body></html>`
+  const text = [c.hi, '', c.p1(host), '', c.p2, `${c.brochure}: ${brochure}`, '', c.p3, `${c.register}: ${register}`, '', c.q, ...c.opts.map((o, i) => `- ${o}: ${urls[i]}`), '', c.p4, '', c.bye, host, 'Cobuildy · cobuildy.com', '', c.footer].join('\n')
+  return { subject: c.subject(host), html, text }
+}
+
 export const TEMPLATES: Record<string, (lang: Lang, data: Record<string, unknown>) => Rendered> = {
   host_booking: hostBooking,
   lead_booking: leadBooking,
   host_callback: hostCallback,
   lead_register: leadRegister,
+  host_new_lead: hostNewLead,
+  host_urgent: hostUrgent,
+  lead_brochure: leadBrochure,
 }

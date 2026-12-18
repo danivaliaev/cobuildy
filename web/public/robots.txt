@@ -3,6 +3,8 @@ Allow: /
 Disallow: /login
 Disallow: /admin
 Disallow: /developer
+Disallow: /gracias
+Disallow: /Cobuildy_Brochure_ES.pdf
 Disallow: /investor
 Disallow: /landing-clarity
 

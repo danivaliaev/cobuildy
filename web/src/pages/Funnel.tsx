@@ -7,6 +7,7 @@ import { LANGS, otherLangHref, privacyHref, useLang } from '../i18n'
 import { geoCode } from '../lib/profile'
 import { loadPlaces, type Place, type Places } from '../lib/places'
 import { MetaTestResult } from '../components/MetaTestResult'
+import { TEST } from '../i18n/funnelTest'
 import { ConsentBanner } from '../components/ConsentBanner'
 import { getConsent } from '../lib/consent'
 import { adoptSession, logConsent, save, sessionId, TEST_KEY, trafficSource, validName, validPhone } from '../lib/funnelTrack'
@@ -30,6 +31,9 @@ export function Funnel({ variant = 'meta' }: { variant?: 'meta' | 'test' }) {
   /** The booking version: /meta-test, and the Spanish ad links (/es/meta, /es/meta-test), so the Spanish campaign keeps its link. */
   const book = isTest || es
   const late = (isTest && lang === 'pt') || es
+  /** The gated version (Spanish /meta-test, or any Spanish address opened with ?gate=1): after the 7 questions only a phone number is asked, then an email for the brochure PDF, and only then the assessment. */
+  const gate = es && (isTest || new URLSearchParams(window.location.search).get('gate') === '1')
+  const T = TEST[lang]
   const eur = (n: number) => eurFor(n, lang)
   const regionLabel = (v: string, city?: string) => (city && L.island[city]) || L.region[v] || REGIONS.find(r => r.v === v)?.label || v
   const [a, setA] = useState<Answers>({})
@@ -39,12 +43,19 @@ export function Funnel({ variant = 'meta' }: { variant?: 'meta' | 'test' }) {
   const [unit, setUnit] = useState<Unit>('m')
   const [places, setPlaces] = useState<Places | null>(null)
   const [pending, setPending] = useState<string | null>(null) // a typed place we could not place in a region yet
-  const [phase, setPhase] = useState<'ask' | 'contact' | 'think' | 'result'>('ask')
+  const [phase, setPhase] = useState<'ask' | 'contact' | 'phone' | 'email' | 'think' | 'result'>('ask')
   const sid = useMemo(() => sessionId(isTest ? TEST_KEY : undefined), [isTest])
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [contactBad, setContactBad] = useState<'name' | 'phone' | null>(null)
   const [who, setWho] = useState<{ name: string; phone: string } | null>(null)
+  const [gPhone, setGPhone] = useState('')
+  const [gEmail, setGEmail] = useState('')
+  const [gHp, setGHp] = useState('')
+  const [gBad, setGBad] = useState<'phone' | 'email' | 'failed' | null>(null)
+  const [gBusy, setGBusy] = useState(false)
+  const [sentTo, setSentTo] = useState<string | null>(null)
+  const [knownPhone, setKnownPhone] = useState<string | null>(null)
   const [shown, setShown] = useState(0)
   const [matches, setMatches] = useState<Matches | null>(null)
   const [investors, setInvestors] = useState<number | null>(null)
@@ -59,7 +70,7 @@ export function Funnel({ variant = 'meta' }: { variant?: 'meta' | 'test' }) {
     if (!muted && getConsent() === 'granted') { initPixelReal(); track('ViewContent') }
     const known = getConsent()
     if (known) void logConsent(sid, known, undefined, true) // a choice remembered from an earlier visit: no banner this time
-    void save(sid, { step: 0, source: { ...trafficSource(), entry: isTest ? 'meta-test' : 'meta', lang } })
+    void save(sid, { step: 0, source: { ...trafficSource(), entry: isTest ? 'meta-test' : 'meta', lang, ...(gate ? { gate: '1' } : {}) } })
     void loadPlaces().then(setPlaces, () => setPlaces(null))
     void supabase.rpc('funnel_stats').then(({ data }) => { const n = (data as { investors?: number } | null)?.investors; if (typeof n === 'number' && n > 0) setInvestors(n) })
     return () => { m.remove() }
@@ -87,10 +98,12 @@ export function Funnel({ variant = 'meta' }: { variant?: 'meta' | 'test' }) {
     track('FunnelAnswered', true, { step: step, n: i + 1 })
     void save(sid, { step: i + 1, answers: merged })
     if (i < STEPS.length - 1) { setI(i + 1); return }
-    if (complete(merged)) { if (late) finish(merged, null); else setPhase('contact') }
+    if (complete(merged)) { if (gate) setPhase('phone'); else if (late) finish(merged, null); else setPhase('contact') }
   }
   function back() {
     if (phase === 'contact') { setPhase('ask'); setContactBad(null); return }
+    if (phase === 'phone') { setPhase('ask'); setGBad(null); return }
+    if (phase === 'email') { setPhase('phone'); setGBad(null); return }
     if (i > 0 && phase === 'ask') { setI(i - 1); setText(''); setBad(false) }
   }
 
@@ -104,6 +117,32 @@ export function Funnel({ variant = 'meta' }: { variant?: 'meta' | 'test' }) {
     void save(sid, { step: 8, answers: a, name: n, phone: ph })
     fireLead(a)
     finish(a, { name: n, phone: ph })
+  }
+
+
+  /** Gated step 1: the phone is saved and the host is told at once. */
+  async function submitPhone(e: FormEvent) {
+    e.preventDefault()
+    const ph = validPhone(gPhone)
+    if (!ph) return setGBad('phone')
+    if (!complete(a) || gBusy) return
+    setGBusy(true); setGBad(null)
+    const { data, error } = await supabase.functions.invoke('funnel-call', { body: { action: 'phone', id: sid, phone: ph, lang, hp: gHp } })
+    setGBusy(false)
+    if (error || !data?.ok) return setGBad('failed')
+    setKnownPhone(ph); fireLead(a); setPhase('email')
+  }
+  /** Gated step 2: the address for the brochure. The assessment appears after it. */
+  async function submitEmail(e: FormEvent) {
+    e.preventDefault()
+    const mail = gEmail.trim()
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) return setGBad('email')
+    if (!complete(a) || gBusy) return
+    setGBusy(true); setGBad(null)
+    const { data, error } = await supabase.functions.invoke('funnel-call', { body: { action: 'email', id: sid, email: mail, lang, hp: gHp } })
+    setGBusy(false)
+    if (error || !data?.sent) return setGBad('failed')
+    setSentTo(mail); finish(a, null)
   }
 
   /** Lead and QualifiedLead, in the browser and from the server (same event ids, so Meta counts each once). */
@@ -269,6 +308,38 @@ export function Funnel({ variant = 'meta' }: { variant?: 'meta' | 'test' }) {
             </div>
           )}
 
+          {phase === 'phone' && (
+            <div className="fn-input">
+              <div className="fn-q">{T.gatePhoneQ}</div>
+              <form className="fn-contact" onSubmit={e => void submitPhone(e)}>
+                <input autoFocus type="tel" inputMode="tel" autoComplete="tel" aria-label={L.phoneAria} placeholder={L.phonePh} maxLength={24} value={gPhone}
+                  onChange={e => { setGPhone(e.target.value); setGBad(null) }} aria-invalid={gBad === 'phone'} />
+                <input className="fn-hp" tabIndex={-1} autoComplete="off" aria-hidden="true" name="website" value={gHp} onChange={e => setGHp(e.target.value)} />
+                {gBad && <span className="fn-bad" role="alert">{gBad === 'phone' ? L.phoneBad : T.failed}</span>}
+                <button className="fn-cta" type="submit" disabled={gBusy}>{gBusy ? T.gateSending : T.gatePhoneBtn}</button>
+                <span className="fn-fine">{T.gatePhoneFine} <a href={privacyHref(lang)}>{L.privacy}</a></span>
+              </form>
+              <button type="button" className="fn-link" onClick={back}>{L.back}</button>
+            </div>
+          )}
+
+          {phase === 'email' && (
+            <>
+              {knownPhone && <div className="fn-a">{knownPhone}</div>}
+              <div className="fn-input">
+                <div className="fn-q">{T.gateEmailQ}</div>
+                <form className="fn-contact" onSubmit={e => void submitEmail(e)}>
+                  <input autoFocus type="email" inputMode="email" autoComplete="email" aria-label={T.emailLabel} placeholder={T.emailPh} maxLength={200} value={gEmail}
+                    onChange={e => { setGEmail(e.target.value); setGBad(null) }} aria-invalid={gBad === 'email'} />
+                  <input className="fn-hp" tabIndex={-1} autoComplete="off" aria-hidden="true" name="website" value={gHp} onChange={e => setGHp(e.target.value)} />
+                  {gBad && <span className="fn-bad" role="alert">{gBad === 'email' ? T.emailBad : T.failed}</span>}
+                  <button className="fn-cta" type="submit" disabled={gBusy}>{gBusy ? T.gateSending : T.gateEmailBtn}</button>
+                  <span className="fn-fine">{T.gateEmailFine} <a href={privacyHref(lang)}>{L.privacy}</a></span>
+                </form>
+              </div>
+            </>
+          )}
+
           {who && phase !== 'ask' && phase !== 'contact' && <div className="fn-a">{who.name} · {who.phone}</div>}
 
           {phase === 'think' && (
@@ -279,7 +350,7 @@ export function Funnel({ variant = 'meta' }: { variant?: 'meta' | 'test' }) {
           )}
 
           {phase === 'result' && result && !inCard && resultSection}
-          {inCard && <MetaTestResult scoreSlot={resultSection} sid={sid} lang={lang} answers={a} who={who} late={late} onSkip={() => void unlock()} onBooked={contact => {
+          {inCard && <MetaTestResult scoreSlot={resultSection} knownPhone={knownPhone ?? undefined} knownEmail={sentTo ?? undefined} notice={sentTo ? T.gateSent(sentTo) : undefined} sid={sid} lang={lang} answers={a} who={who} late={late} onSkip={() => void unlock()} onBooked={contact => {
             if (late) { setWho(contact); fireLead(a) } // the contact is known only now, so the Lead is counted at the booking
             const q = qualified(a), sc = score(a).total
             track('Schedule', false, { content_name: `call_${lang}`, score: sc, qualified: q }, `${sid}-schedule`)

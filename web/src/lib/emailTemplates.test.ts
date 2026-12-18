@@ -38,3 +38,32 @@ describe('lead_register', () => {
     expect(TEMPLATES.lead_register('es', { name: 'A', url: 'javascript:alert(1)' }).html).not.toContain('javascript:')
   })
 })
+
+describe('lead_brochure', () => {
+  const data = { hostName: 'Pedro Pacios', brochureUrl: 'https://cobuildy.com/Cobuildy_Brochure_ES.pdf', registerUrl: 'https://cobuildy.com/join?t=abc', urgencyUrls: { d30: 'https://cobuildy.com/gracias?t=x&v=30d', m13: 'https://cobuildy.com/gracias?t=x&v=1_3m', later: 'https://cobuildy.com/gracias?t=x&v=later' } }
+  it('introduces the host and carries the brochure, the sign-up link and three urgency buttons in each language', () => {
+    for (const lang of ['es', 'pt', 'en'] as const) {
+      const r = TEMPLATES.lead_brochure(lang, data)
+      expect(r.subject).toContain('Pedro Pacios')
+      for (const u of [data.brochureUrl, data.registerUrl, data.urgencyUrls.d30, data.urgencyUrls.m13, data.urgencyUrls.later]) { expect(r.html).toContain(u.replace(/&/g, '&amp;')); expect(r.text).toContain(u) }
+    }
+  })
+  it('drops unsafe urls', () => {
+    const r = TEMPLATES.lead_brochure('es', { ...data, registerUrl: 'javascript:alert(1)', urgencyUrls: { d30: 'http://evil.test', m13: '', later: '' } })
+    expect(r.html).not.toContain('javascript:')
+    expect(r.html).not.toContain('evil.test')
+  })
+})
+
+describe('host_new_lead and host_urgent', () => {
+  it('tell the host the phone, the summary and whether the lead is qualified', () => {
+    for (const lang of ['es', 'pt', 'en'] as const) {
+      const a = TEMPLATES.host_new_lead(lang, { phone: '+34 600 111 222', summary: 'Marbella · land · ask €2.5M', qualified: true })
+      expect(a.subject).toContain('+34 600 111 222')
+      expect(a.html).toContain('Marbella')
+      const b = TEMPLATES.host_urgent(lang, { phone: '+34 600 111 222', email: 'a@b.es', summary: 's' })
+      expect(b.subject).toContain('30')
+      expect(b.html).toContain('a@b.es')
+    }
+  })
+})

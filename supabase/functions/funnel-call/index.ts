@@ -29,6 +29,24 @@ async function notifyHost(host: gcal.HostId, data: Record<string, unknown>, book
   try { EdgeRuntime.waitUntil(p) } catch { await p }
 }
 
+
+/** One service email through send-email. Never throws: a failed email must not break the funnel. Returns whether it was accepted. */
+async function sendMail(body: Record<string, unknown>): Promise<boolean> {
+  try {
+    const r = await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/send-email`, {
+      method: 'POST', signal: AbortSignal.timeout(15_000),
+      headers: { authorization: `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}`, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+    if (!r.ok) console.error('email', body.template, r.status, await r.text())
+    return r.ok
+  } catch (e) { console.error('email', body.template, String(e)); return false }
+}
+const eur = (n: unknown) => typeof n === 'number' && Number.isFinite(n) ? `€${n >= 1e6 ? `${Math.round(n / 1e5) / 10}M` : `${Math.round(n / 1e3)}K`}` : '—'
+/** One line for the host: where, what and how much. */
+const leadSummary = (a: Answers) => [a.city ?? a.geo, a.strategy, a.stage, a.ask != null ? `ask ${eur(a.ask)}` : '', a.gdv != null ? `GDV ${eur(a.gdv)}` : ''].filter(Boolean).join(' · ')
+const BROCHURE_URL = 'https://cobuildy.com/Cobuildy_Brochure_ES.pdf'
+
 /** Confirmation to the lead: when, with whom, the Meet link. In the lead's language, from hello@. Never breaks the booking. */
 async function notifyLead(host: gcal.HostId, lang: string, data: Record<string, unknown>, bookingId: string) {
   const p = fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/send-email`, {
@@ -97,8 +115,25 @@ Deno.serve(async req => {
     return json({ cancelled: true })
   }
 
+  if (action === 'urgency') {
+    // A click in the brochure email: the token is the lead's brochure_token (not the session id). The page /gracias sends it, so mail scanners that only fetch links do not count.
+    const token = typeof b.token === 'string' && UUID.test(b.token) ? b.token : null
+    const v = typeof b.v === 'string' && ['30d', '1_3m', 'later'].includes(b.v) ? b.v : null
+    if (!token || !v) return json({ error: 'bad request' }, 400)
+    const { data: row } = await db.from('funnel_sessions').select('id, host, phone, email, answers, urgency').eq('brochure_token', token).maybeSingle()
+    if (!row) return json({ error: 'no lead' }, 404)
+    await db.from('funnel_sessions').update({ urgency: v, urgency_at: new Date().toISOString() }).eq('id', row.id)
+    if (v === '30d' && row.urgency !== '30d') {
+      const h = HOST_MAIL[(row.host && row.host in HOST_MAIL ? row.host : 'pedro') as gcal.HostId]
+      const p = sendMail({ template: 'host_urgent', to: h.to, lang: h.lang, data: { phone: row.phone, email: row.email, summary: leadSummary((row.answers ?? {}) as Answers) }, dedupe_key: `host_urgent:${row.id}`, ref_type: 'funnel_session', ref_id: row.id })
+      // @ts-ignore EdgeRuntime exists on Supabase edge functions: keep the work alive after the response
+      try { EdgeRuntime.waitUntil(p) } catch { await p }
+    }
+    return json({ ok: true, v })
+  }
+
   if (!id) return json({ error: 'bad id' }, 400)
-  const s = await session(id, action === 'slots' || action === 'book' || action === 'callback' || action === 'register' || action === 'feedback')
+  const s = await session(id, action === 'slots' || action === 'book' || action === 'callback' || action === 'register' || action === 'feedback' || action === 'phone' || action === 'email')
   if (!s) return json({ error: 'no lead' }, 404)
   const answers = (s.answers ?? {}) as Answers
   const lang = ['en', 'es', 'pt'].includes(String(b.lang)) ? String(b.lang) : 'en'
@@ -149,6 +184,47 @@ Deno.serve(async req => {
     return json({ requested: true, hostId: host })
   }
 
+  if (action === 'phone') {
+    // Gated funnel, step 1: the lead leaves a phone number. Saved at once, and the host hears about it within the minute.
+    if (b.hp) return json({ error: 'rejected' }, 400)
+    const ph = typeof b.phone === 'string' ? b.phone.trim() : ''
+    if (!PHONE.test(ph) || ph.replace(/\D/g, '').length < 7) return json({ error: 'phone' }, 400)
+    const { error: se } = await db.rpc('funnel_save', { p_id: id, p_step: 8, p_phone: ph })
+    if (se) { console.error(se.message); return json({ error: 'save' }, 500) }
+    await db.from('funnel_sessions').update({ phone_at: s.phone_at ?? new Date().toISOString() }).eq('id', id)
+    if (!s.phone_at) {
+      const h = HOST_MAIL[host]
+      const p = sendMail({ template: 'host_new_lead', to: h.to, lang: h.lang, data: { phone: ph, summary: leadSummary(answers), qualified: isQualified(answers) }, dedupe_key: `host_new_lead:${id}`, ref_type: 'funnel_session', ref_id: id })
+      // @ts-ignore EdgeRuntime exists on Supabase edge functions: keep the work alive after the response
+      try { EdgeRuntime.waitUntil(p) } catch { await p }
+    }
+    return json({ ok: true, hostId: host })
+  }
+
+  if (action === 'email') {
+    // Gated funnel, step 2: the address for the brochure. The email comes from hello@, written by the lead's host, with a registration link and the urgency question.
+    if (b.hp) return json({ error: 'rejected' }, 400)
+    const email = typeof b.email === 'string' ? b.email.trim().toLowerCase() : ''
+    if (!EMAIL.test(email) || email.length > 200) return json({ error: 'email' }, 400)
+    if (!s.phone) return json({ error: 'phone' }, 400)
+    const { count } = await db.from('funnel_links').select('id', { count: 'exact', head: true }).eq('session_id', id)
+    if ((count ?? 0) >= 3) return json({ error: 'limit' }, 429)
+    const token = crypto.randomUUID().replaceAll('-', '') + crypto.randomUUID().replaceAll('-', '')
+    const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token)))).map(x => x.toString(16).padStart(2, '0')).join('')
+    const { data: link, error: le } = await db.from('funnel_links').insert({ session_id: id, token_hash: hash }).select('id').single()
+    if (le || !link) { console.error(le?.message); return json({ error: 'save' }, 500) }
+    await db.from('funnel_sessions').update({ email, email_at: s.email_at ?? new Date().toISOString() }).eq('id', id)
+    const u = (v: string) => `https://cobuildy.com/gracias?t=${s.brochure_token}&v=${v}`
+    const ok = await sendMail({
+      template: 'lead_brochure', to: email, lang, from_kind: 'hello', reply_to: HOST_MAIL[host].to,
+      data: { hostName: HOST_MAIL[host].fullName, brochureUrl: BROCHURE_URL, registerUrl: `https://cobuildy.com/join?t=${token}`, urgencyUrls: { d30: u('30d'), m13: u('1_3m'), later: u('later') } },
+      dedupe_key: `lead_brochure:${id}:${email}`, ref_type: 'funnel_session', ref_id: id,
+    })
+    if (!ok) { await db.from('funnel_links').delete().eq('id', link.id); return json({ error: 'email_send' }, 502) }
+    await db.from('funnel_sessions').update({ brochure_sent_at: new Date().toISOString() }).eq('id', id)
+    return json({ sent: true, hostId: host })
+  }
+
   if (action === 'register') {
     // A registration link by email: /join?t=<token> opens the lead's saved project and leads to sign-up (see funnel_links, migration 046).
     if (b.hp) return json({ error: 'rejected' }, 400)
@@ -187,6 +263,14 @@ Deno.serve(async req => {
     if (!Number.isFinite(start)) return json({ error: 'start' }, 400)
     const cfg = await config()
     if (cfg.qualified_only && !isQualified(answers)) return json({ error: 'not available' }, 403)
+    // gated funnel: the phone is known but not the name, which is asked together with the booking
+    if (!s.name && s.phone) {
+      const nm = typeof b.name === 'string' ? b.name.replace(/\s+/g, ' ').trim() : ''
+      if (nm.length < 2 || nm.length > 120) return json({ error: 'name' }, 400)
+      const { error: se } = await db.rpc('funnel_save', { p_id: id, p_name: nm })
+      if (se) { console.error(se.message); return json({ error: 'save' }, 500) }
+      s.name = nm
+    }
     // contact asked together with the booking (late-contact funnel): save it first, so the lead is kept even if the slot was just taken
     if (!s.phone) {
       const nm = typeof b.name === 'string' ? b.name.replace(/\s+/g, ' ').trim() : ''
