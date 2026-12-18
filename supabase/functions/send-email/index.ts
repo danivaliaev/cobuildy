@@ -11,6 +11,12 @@ const FROM = {
   notifications: Deno.env.get('EMAIL_FROM_NOTIFICATIONS') ?? `Cobuildy <notifications@${DOMAIN}>`,
   hello: Deno.env.get('EMAIL_FROM_HELLO') ?? `Cobuildy <hello@${DOMAIN}>`,
 }
+// A manager can be the visible sender: Name <address@cobuildy.com>. Needs cobuildy.com verified in Resend; until then the send falls back to hello@.
+const PEOPLE: Record<string, string> = {
+  pedro: `Pedro Pacios <${Deno.env.get('PEDRO_EMAIL') ?? 'ppacios@cobuildy.com'}>`,
+  joao: `João Loureiro <${Deno.env.get('JOAO_EMAIL') ?? 'joaoloureiro@cobuildy.com'}>`,
+  gonzalo: `Gonzalo Giovannelli <${Deno.env.get('GONZALO_EMAIL') ?? 'gonzalog@cobuildy.com'}>`,
+}
 const REPLY_TO = Deno.env.get('EMAIL_REPLY_TO') ?? 'info@cobuildy.com'
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/
 const db = createClient(Deno.env.get('SUPABASE_URL')!, SERVICE)
@@ -40,12 +46,15 @@ Deno.serve(async (req) => {
 
   const kind = b.from_kind === 'hello' ? 'hello' : 'notifications'
   const replyTo = typeof b.reply_to === 'string' && EMAIL.test(b.reply_to) ? b.reply_to : REPLY_TO
+  const person = typeof b.from_host === 'string' ? PEOPLE[b.from_host] : undefined
+  const post = (from: string) => fetch('https://api.resend.com/emails', {
+    method: 'POST', signal: AbortSignal.timeout(15_000),
+    headers: { Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json', 'Idempotency-Key': `${row.id}:${from === FROM.hello ? 'h' : 'p'}` },
+    body: JSON.stringify({ from, to: [to], reply_to: replyTo, subject: mail.subject, html: mail.html, text: mail.text }),
+  })
   try {
-    const r = await fetch('https://api.resend.com/emails', {
-      method: 'POST', signal: AbortSignal.timeout(15_000),
-      headers: { Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json', 'Idempotency-Key': row.id },
-      body: JSON.stringify({ from: FROM[kind], to: [to], reply_to: replyTo, subject: mail.subject, html: mail.html, text: mail.text }),
-    })
+    let r = await post(person ?? FROM[kind])
+    if (!r.ok && person && [400, 403, 422].includes(r.status)) { console.error('personal sender refused, using hello@', r.status); r = await post(FROM.hello) }
     const j = await r.json().catch(() => ({}))
     if (!r.ok) {
       await db.from('email_log').update({ status: 'failed', error: String(j.message ?? r.status).slice(0, 500) }).eq('id', row.id)

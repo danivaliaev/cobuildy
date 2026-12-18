@@ -153,6 +153,13 @@ function hostUrgent(lang: Lang, d: Record<string, unknown>): Rendered {
   return { subject: c.subject(phone), html, text }
 }
 
+
+const DISC = {
+  es: 'Aviso legal. Cobuildy act\u00faa exclusivamente como introductor: pone en contacto a promotores inmobiliarios con inversores y financiadores. No es una entidad de cr\u00e9dito, una empresa de servicios de inversi\u00f3n ni una gestora de fondos; no concede ni garantiza financiaci\u00f3n, no capta ni gestiona fondos de terceros y no presta asesoramiento de inversi\u00f3n, financiero, fiscal ni jur\u00eddico. Por ello, su actividad de introducci\u00f3n no requiere autorizaci\u00f3n como entidad financiera. Las condiciones y rangos indicados son orientativos, se basan en referencias de mercado, no constituyen una oferta ni una recomendaci\u00f3n personalizada y no vinculan a ning\u00fan inversor. Cualquier operaci\u00f3n se negocia y formaliza directamente entre las partes, y cada inversor decide bajo su propia responsabilidad. La inversi\u00f3n inmobiliaria conlleva riesgo, incluida la p\u00e9rdida total o parcial del capital. Tratamos tus datos conforme al RGPD para atender esta solicitud; puedes ejercer tus derechos escribiendo a info@cobuildy.com.',
+  pt: 'Aviso legal. A Cobuildy atua exclusivamente como introdutor: p\u00f5e em contacto promotores imobili\u00e1rios com investidores e financiadores. N\u00e3o \u00e9 uma institui\u00e7\u00e3o de cr\u00e9dito, uma empresa de investimento nem uma gestora de fundos; n\u00e3o concede nem garante financiamento, n\u00e3o capta nem gere fundos de terceiros e n\u00e3o presta aconselhamento de investimento, financeiro, fiscal ou jur\u00eddico. Por isso, a sua atividade de introdu\u00e7\u00e3o n\u00e3o requer autoriza\u00e7\u00e3o como entidade financeira. As condi\u00e7\u00f5es e intervalos indicados s\u00e3o indicativos, baseiam-se em refer\u00eancias de mercado, n\u00e3o constituem uma oferta nem uma recomenda\u00e7\u00e3o personalizada e n\u00e3o vinculam nenhum investidor. Qualquer opera\u00e7\u00e3o \u00e9 negociada e formalizada diretamente entre as partes, e cada investidor decide sob a sua responsabilidade. O investimento imobili\u00e1rio envolve risco, incluindo a perda total ou parcial do capital. Tratamos os seus dados nos termos do RGPD para dar seguimento a este pedido; pode exercer os seus direitos em info@cobuildy.com.',
+  en: 'Legal notice. Cobuildy acts solely as an introducer: it connects real estate developers with investors and lenders. It is not a credit institution, an investment firm or a fund manager; it does not grant or guarantee financing, does not raise or hold third-party funds, and does not provide investment, financial, tax or legal advice. Its introduction activity therefore does not require authorisation as a financial institution. Terms and ranges shown are indicative, based on market references, do not constitute an offer or a personal recommendation and do not bind any investor. Any transaction is negotiated and concluded directly between the parties, and each investor decides at its own responsibility. Real estate investment involves risk, including the partial or total loss of capital. We process your data under the GDPR to handle this request; you can exercise your rights at info@cobuildy.com.',
+} as const
+
 const BR = {
   es: {
     subject: (h: string) => `${h} de Cobuildy: brochure con condiciones orientativas para tu proyecto`,
@@ -213,8 +220,9 @@ function leadBrochure(lang: Lang, d: Record<string, unknown>): Rendered {
 <p style="margin:0 0 14px">${btn(c.opts[0], urls[0], false)}${btn(c.opts[1], urls[1], false)}${btn(c.opts[2], urls[2], false)}</p>
 <p style="${p}">${esc(c.p4)}</p><p style="${p}">${esc(c.bye)}<br>${esc(host)}<br>Cobuildy · cobuildy.com</p>
 <p style="margin:18px 0 0;font:12px/1.5 Arial,Helvetica,sans-serif;color:#9ca3af">${esc(c.footer)}</p>
+<p style="margin:12px 0 0;font:10px/1.5 Arial,Helvetica,sans-serif;color:#9ca3af">${esc(DISC[lang])}</p>
 </td></tr></table></td></tr></table></body></html>`
-  const text = [c.hi, '', c.p1(host), '', c.p2, `${c.brochure}: ${brochure}`, '', c.p3, `${c.register}: ${register}`, '', c.q, ...c.opts.map((o, i) => `- ${o}: ${urls[i]}`), '', c.p4, '', c.bye, host, 'Cobuildy · cobuildy.com', '', c.footer].join('\n')
+  const text = [c.hi, '', c.p1(host), '', c.p2, `${c.brochure}: ${brochure}`, '', c.p3, `${c.register}: ${register}`, '', c.q, ...c.opts.map((o, i) => `- ${o}: ${urls[i]}`), '', c.p4, '', c.bye, host, 'Cobuildy · cobuildy.com', '', c.footer, '', DISC[lang]].join('\n')
   return { subject: c.subject(host), html, text }
 }
 

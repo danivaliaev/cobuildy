@@ -45,7 +45,8 @@ async function sendMail(body: Record<string, unknown>): Promise<boolean> {
 const eur = (n: unknown) => typeof n === 'number' && Number.isFinite(n) ? `€${n >= 1e6 ? `${Math.round(n / 1e5) / 10}M` : `${Math.round(n / 1e3)}K`}` : '—'
 /** One line for the host: where, what and how much. */
 const leadSummary = (a: Answers) => [a.city ?? a.geo, a.strategy, a.stage, a.ask != null ? `ask ${eur(a.ask)}` : '', a.gdv != null ? `GDV ${eur(a.gdv)}` : ''].filter(Boolean).join(' · ')
-const BROCHURE_URL = 'https://cobuildy.com/Cobuildy_Brochure_ES.pdf'
+/** The brochure carries the contact details of the lead's own manager. */
+const brochureUrl = (h: gcal.HostId, lang: string) => `https://cobuildy.com/brochures/Cobuildy_Brochure_${lang === 'pt' ? 'PT' : 'ES'}_${h === 'pedro' ? 'Pedro' : h === 'joao' ? 'Joao' : 'Gonzalo'}.pdf`
 
 /** Confirmation to the lead: when, with whom, the Meet link. In the lead's language, from hello@. Never breaks the booking. */
 async function notifyLead(host: gcal.HostId, lang: string, data: Record<string, unknown>, bookingId: string) {
@@ -216,8 +217,8 @@ Deno.serve(async req => {
     await db.from('funnel_sessions').update({ email, email_at: s.email_at ?? new Date().toISOString() }).eq('id', id)
     const u = (v: string) => `https://cobuildy.com/gracias?t=${s.brochure_token}&v=${v}`
     const ok = await sendMail({
-      template: 'lead_brochure', to: email, lang, from_kind: 'hello', reply_to: HOST_MAIL[host].to,
-      data: { hostName: HOST_MAIL[host].fullName, brochureUrl: BROCHURE_URL, registerUrl: `https://cobuildy.com/join?t=${token}`, urgencyUrls: { d30: u('30d'), m13: u('1_3m'), later: u('later') } },
+      template: 'lead_brochure', to: email, lang, from_kind: 'hello', from_host: host, reply_to: HOST_MAIL[host].to,
+      data: { hostName: HOST_MAIL[host].fullName, brochureUrl: brochureUrl(host, lang), registerUrl: `https://cobuildy.com/join?t=${token}`, urgencyUrls: { d30: u('30d'), m13: u('1_3m'), later: u('later') } },
       dedupe_key: `lead_brochure:${id}:${email}`, ref_type: 'funnel_session', ref_id: id,
     })
     if (!ok) { await db.from('funnel_links').delete().eq('id', link.id); return json({ error: 'email_send' }, 502) }
