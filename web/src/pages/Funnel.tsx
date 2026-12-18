@@ -200,7 +200,7 @@ export function Funnel({ variant = 'meta' }: { variant?: 'meta' | 'test' }) {
   }
 
   const inCard = book && phase === 'result' && !!result && !!(who || late) && complete(a)
-  const resultSection = result ? (
+  const resultSection = result && !gate ? (
             <section className="fn-result" aria-label={L.resultTitle}>
               {!gate && <h2>{L.resultTitle}</h2>}
               {!gate && <div className="fn-score"><span className="fn-big">{result.total}</span><span className="fn-of">/100</span><span className="fn-lbl">{L.readiness}</span></div>}
