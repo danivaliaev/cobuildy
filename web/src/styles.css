@@ -336,3 +336,7 @@ table.bt{min-width:780px}table.rv select{min-width:170px}table.rv input[aria-lab
 .fn-book{display:grid;gap:12px}.fn-book h3{margin:4px 0 0}.fn-book input[type=email]{min-height:50px;font-size:17px;border-radius:14px}.fn-lab{font-size:14px;color:var(--ink-2)}.fn-hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
 .fn-done{display:grid;gap:8px;border:1px solid var(--line);border-radius:14px;padding:14px}.fn-done h3{margin:0}
 .fn-join{width:100%;border-collapse:collapse;font-size:15px}.fn-join td{padding:8px 0;border-bottom:1px solid var(--line)}.fn-join td:first-child{color:var(--ink-2);padding-right:16px}.fn-join td:last-child{text-align:right;font-weight:500}
+
+.fn-hostbar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--surface);border-bottom:1px solid var(--line)}
+.fn-hostbar img{width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none}.fn-hostbar div{display:grid;min-width:0}.fn-hostbar b{font-size:15px;line-height:1.2}.fn-hostbar span{font-size:13px;color:var(--ink-2)}
+@media (min-width:900px){.fn-hostbar{padding:12px 48px}}
