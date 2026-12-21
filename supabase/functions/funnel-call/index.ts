@@ -222,7 +222,10 @@ Deno.serve(async req => {
     const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token)))).map(x => x.toString(16).padStart(2, '0')).join('')
     const { data: link, error: le } = await db.from('funnel_links').insert({ session_id: id, token_hash: hash }).select('id').single()
     if (le || !link) { console.error(le?.message); return json({ error: 'save' }, 500) }
-    await db.from('funnel_sessions').update({ email, email_at: s.email_at ?? new Date().toISOString() }).eq('id', id)
+    // optional name asked next to the email: kept only when the session has none yet and the value is sane
+    const gname = typeof b.name === 'string' ? b.name.replace(/\s+/g, ' ').trim() : ''
+    const nameOk = !s.name && gname.length >= 2 && gname.length <= 120
+    await db.from('funnel_sessions').update({ email, email_at: s.email_at ?? new Date().toISOString(), ...(nameOk ? { name: gname } : {}) }).eq('id', id)
     const u = (v: string) => `https://cobuildy.com/gracias?t=${s.brochure_token}&v=${v}`
     const ok = await sendMail({
       template: 'lead_brochure', to: email, lang, from_kind: 'hello', from_host: host, reply_to: HOST_MAIL[host].to,

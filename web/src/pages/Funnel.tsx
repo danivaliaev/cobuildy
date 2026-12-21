@@ -69,6 +69,7 @@ export function Funnel({ variant = 'meta' }: { variant?: 'meta' | 'test' }) {
   const [who, setWho] = useState<{ name: string; phone: string } | null>(null)
   const [gPhone, setGPhone] = useState('')
   const [gEmail, setGEmail] = useState('')
+  const [gName, setGName] = useState('')
   const [gHp, setGHp] = useState('')
   const [gBad, setGBad] = useState<'phone' | 'email' | 'failed' | null>(null)
   const [gBusy, setGBusy] = useState(false)
@@ -157,7 +158,7 @@ export function Funnel({ variant = 'meta' }: { variant?: 'meta' | 'test' }) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) return setGBad('email')
     if (!complete(a) || gBusy) return
     setGBusy(true); setGBad(null)
-    const { data, error } = await supabase.functions.invoke('funnel-call', { body: { action: 'email', id: sid, email: mail, lang, hp: gHp } })
+    const { data, error } = await supabase.functions.invoke('funnel-call', { body: { action: 'email', id: sid, email: mail, name: gName.trim() || undefined, lang, hp: gHp } })
     if (error || !data?.sent) { setGBusy(false); return setGBad('failed') }
     setSentTo(mail); setSentHost(typeof data.hostId === 'string' ? data.hostId : 'pedro'); finish(a, null, true)
   }
@@ -351,6 +352,8 @@ export function Funnel({ variant = 'meta' }: { variant?: 'meta' | 'test' }) {
               <div className="fn-input">
                 <div className="fn-q">{T.gateEmailQ}</div>
                 <form className="fn-contact" onSubmit={e => void submitEmail(e)}>
+                  <input type="text" autoComplete="name" aria-label={T.nameLabel} placeholder={T.gateNamePh} maxLength={120} value={gName}
+                    onChange={e => setGName(e.target.value)} />
                   <input autoFocus type="email" inputMode="email" autoComplete="email" aria-label={T.emailLabel} placeholder={T.emailPh} maxLength={200} value={gEmail}
                     onChange={e => { setGEmail(e.target.value); setGBad(null) }} aria-invalid={gBad === 'email'} />
                   <input className="fn-hp" tabIndex={-1} autoComplete="off" aria-hidden="true" name="website" value={gHp} onChange={e => setGHp(e.target.value)} />
