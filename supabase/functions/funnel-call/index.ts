@@ -70,6 +70,22 @@ async function hostOf(id: string, lang: string): Promise<gcal.HostId> {
   return data as gcal.HostId
 }
 
+/** The permit answer as the investor matching reads it (same mapping as PERMITS in web/src/lib/funnel.ts). */
+const LICENSE: Record<string, string> = { granted: 'granted', submitted: 'submitted', process: 'none', none: 'none', notreq: 'granted' }
+/** Score and investor matches from the seven answers, saved as soon as the phone is known. The browser writes the same values when the lead finishes. Never throws: the phone step must not fail because of it. */
+async function saveAssessment(id: string, a: Answers, hasMatches: unknown) {
+  try {
+    const sc = score(a)
+    if (!sc) return
+    const patch: Record<string, unknown> = { score: sc.total }
+    if (!hasMatches) {
+      const { data: m, error } = await db.rpc('funnel_match', { p_geo: a.geo ?? null, p_ask: sc.n.ask, p_license: LICENSE[a.permit ?? ''] ?? 'none', p_ltc: Math.round(sc.n.ltc * 1000) / 1000, p_margin: Math.round(sc.n.margin * 1000) / 1000 })
+      if (error) console.error('funnel_match', error.message); else if (m) patch.matches = m
+    }
+    await db.from('funnel_sessions').update(patch).eq('id', id)
+  } catch (e) { console.error('assessment', String(e)) }
+}
+
 async function config(): Promise<Config & { qualified_only: boolean }> {
   const { data } = await db.from('booking_config').select('*').eq('id', 1).single()
   return data as Config & { qualified_only: boolean }
@@ -201,6 +217,7 @@ Deno.serve(async req => {
     const { error: se } = await db.rpc('funnel_save', { p_id: id, p_step: 8, p_phone: ph })
     if (se) { console.error(se.message); return json({ error: 'save' }, 500) }
     await db.from('funnel_sessions').update({ phone_at: s.phone_at ?? new Date().toISOString() }).eq('id', id)
+    await saveAssessment(id, answers, s.matches) // a lead with only a phone number still gets a score and investor matches (completed_at is not touched)
     if (!s.phone_at) {
       const h = HOST_MAIL[host]
       const p = sendMail({ template: 'host_new_lead', to: h.to, lang: h.lang, data: { phone: ph, summary: leadSummary(answers), qualified: isQualified(answers) }, dedupe_key: `host_new_lead:${id}`, ref_type: 'funnel_session', ref_id: id })
