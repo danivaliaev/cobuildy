@@ -24,6 +24,7 @@ export interface Project {
   license: 'none' | 'submitted' | 'granted' | null; presales: number | null; units: number | null
   build_months: number | null; term_months: number | null; expected_return: number | null
   readiness: number; stage: number; profile: Record<string, unknown> | null
+  teaser_v2?: { schema?: number; fields?: Record<string, unknown> } | null; teaser_schema?: number; needs_v2?: boolean; v2_confirmed_at?: string | null
 }
 export interface ProjectDoc { id: string; project_id: string; kind: string; title: string; storage_path: string | null; file_name: string | null; size_bytes: number | null; field_key: string | null }
 export interface Investor {

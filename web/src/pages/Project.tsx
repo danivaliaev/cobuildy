@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase, rpc } from '../lib/supabase'
 import { Empty, ErrorLine, Field, Pill, useAction, useLoad } from '../components/ui'
 import { ProfileChat } from '../components/ProfileChat'
+import { TeaserV2 } from '../components/TeaserV2'
 import { ProfileView } from '../components/ProfileView'
 import { ReadinessPanel } from '../components/ReadinessPanel'
 import { Welcome } from '../components/Welcome'
@@ -23,7 +24,7 @@ import { CHANNEL, STAGE_LABEL, type DealMessage, type Match, type Project, type 
 
 type Tab = 'profile' | 'investors' | 'room'
 
-export function ProjectPage() {
+function ProjectPageV1() {
   const t0 = useT()
   const { id = '' } = useParams()
   const proj = useLoad(async () => {
@@ -342,5 +343,35 @@ function Deals({ project, docs: all }: { project: Project; docs: ProjectDoc[] })
         )
       })}
     </section>
+  )
+}
+
+/** Companies switched on for the new teaser format see it for projects that are still being prepared; everything else keeps the page above. */
+export function ProjectPage() {
+  const t0 = useT()
+  const { id = '' } = useParams()
+  const gate = useLoad(async () => {
+    const { data: p, error } = await supabase.from('projects').select('status,needs_v2').eq('id', id).single()
+    if (error) throw error
+    const proj = p as { status: string; needs_v2: boolean }
+    if (!(proj.status === 'draft' || (proj.status === 'teaser_review' && proj.needs_v2))) return false
+    const on = await rpc<boolean>('teaser_v2_enabled_for', { p_project: id })
+    return on === true
+  }, [id])
+  const proj = useLoad(async () => {
+    const { data, error } = await supabase.from('projects').select('*').eq('id', id).single()
+    if (error) throw error
+    return data as Project
+  }, [id, gate.data])
+  if (gate.loading) return <p className="muted">{t0('Loading…', 'Cargando…')}</p>
+  if (!gate.data) return <ProjectPageV1 />
+  if (!proj.data) return <><ErrorLine error={proj.error} /></>
+  const p = proj.data
+  return (
+    <>
+      <div className="row"><Link to="/developer">{t0('← Projects', '← Proyectos')}</Link><span className="sp" /><Pill tone={p.status === 'draft' ? undefined : 'good'}>{p.status === 'draft' ? t0('Draft', 'Borrador') : t0('In review', 'En revisión')}</Pill></div>
+      <h1>{p.code} · {p.title}</h1>
+      <TeaserV2 key={p.id + (p.v2_confirmed_at ?? '')} project={p} onChanged={proj.reload} />
+    </>
   )
 }

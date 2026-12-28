@@ -1,0 +1,22 @@
+-- Snapshot taken 2026-12-28 before the teaser v2 migration (already applied to the live project via MCP).
+create schema if not exists backup_20261228;
+revoke all on schema backup_20261228 from public, anon, authenticated;
+create table backup_20261228.projects      as select * from public.projects;
+create table backup_20261228.companies     as select * from public.companies;
+create table backup_20261228.project_docs  as select * from public.project_docs;
+create table backup_20261228.profiles      as select * from public.profiles;
+create table backup_20261228.investors     as select * from public.investors;
+create table backup_20261228.deals         as select * from public.deals;
+create table backup_20261228.deal_events   as select * from public.deal_events;
+create table backup_20261228.deal_messages as select * from public.deal_messages;
+create table backup_20261228.ndas          as select * from public.ndas;
+alter table backup_20261228.projects      enable row level security;
+alter table backup_20261228.companies     enable row level security;
+alter table backup_20261228.project_docs  enable row level security;
+alter table backup_20261228.profiles      enable row level security;
+alter table backup_20261228.investors     enable row level security;
+alter table backup_20261228.deals         enable row level security;
+alter table backup_20261228.deal_events   enable row level security;
+alter table backup_20261228.deal_messages enable row level security;
+alter table backup_20261228.ndas          enable row level security;
+comment on schema backup_20261228 is 'Snapshot before teaser v2 migration, 2026-12-28. Read-only reference; do not modify.';
