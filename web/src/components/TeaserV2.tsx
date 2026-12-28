@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { supabase, rpc, errText } from '../lib/supabase'
 import { ErrorLine, Pill, useAction } from './ui'
 import { getLang, useT } from '../i18n'
@@ -86,78 +86,97 @@ export function TeaserV2({ project, onChanged }: { project: Project; onChanged: 
   const sendForReview = () => void submit.run(async () => { await persist(live.current); await rpc('submit_teaser_v2', { p_project: project.id }) })
   const confirmFormat = () => void submit.run(async () => { await persist(live.current); await rpc('confirm_teaser_v2', { p_project: project.id }) })
 
-  const chip = (label: string, s: V2State) => <button key={label} type="button" className="btn sm" disabled={busy || !editable} onClick={() => void setOne(curDef!.key, s)}>{label}</button>
-  const chips = curDef && (curDef.type === 'enum'
-    ? (curDef.options ?? []).map(o => chip(optionLabel(o), { st: 'filled', v: o, n: null, d: o, src: 'form' }))
-    : curDef.type === 'bool'
-      ? [true, false].map(b => chip(yesNo(b), { st: 'filled', v: b ? 'yes' : 'no', n: null, d: b, src: 'form' }))
-      : [])
+  const pick = (label: string, s: V2State) => {
+    if (!curDef || busy || !editable) return
+    say('u', label); say('a', s.st === 'unknown' ? t0('No problem, I marked it as a gap. It stays on the list.', 'Sin problema, lo he marcado como pendiente. Se queda en la lista.') : t0('Saved.', 'Guardado.'))
+    setBusy(true); setError(null)
+    void setOne(curDef.key, s).catch(er => setError(errText(er))).finally(() => setBusy(false))
+  }
+  const chips = curDef && editable ? [
+    ...(curDef.type === 'enum' ? (curDef.options ?? []).map(o => ({ label: optionLabel(o), s: { st: 'filled', v: o, n: null, d: o, src: 'form' } as V2State, un: false }))
+      : curDef.type === 'bool' ? [true, false].map(b => ({ label: yesNo(b), s: { st: 'filled', v: b ? 'yes' : 'no', n: null, d: b, src: 'form' } as V2State, un: false }))
+        : []),
+    { label: t0('I don’t have this yet', 'Aún no lo tengo'), s: { st: 'unknown', v: '', n: null, src: 'form' } as V2State, un: true },
+  ] : []
+  const mark = (st: V2State['st']) => (st === 'filled' ? '✓' : st === 'partial' ? '◐' : st === 'unknown' ? '?' : '')
+  const intro = t0('Hi, I am the Cobuildy agent. I will ask about the teaser one question at a time. Pick a suggested answer, write in your own words, or tell me several facts at once. Everything is saved as we go.', 'Hola, soy el agente de Cobuildy. Te preguntaré por el teaser de una en una. Elige una respuesta sugerida, escribe con tus palabras o cuéntame varios datos a la vez. Todo se guarda sobre la marcha.')
+  const endRef = useRef<HTMLDivElement>(null)
+  useEffect(() => { endRef.current?.scrollIntoView({ block: 'nearest' }) }, [msgs, cur, busy])
+  const missingNote = !ready.ok ? t0(`Still needed: ${ready.missing.slice(0, 5).map(fieldLabel).join(', ')}${ready.missing.length > 5 ? '…' : ''}`, `Aún falta: ${ready.missing.slice(0, 5).map(fieldLabel).join(', ')}${ready.missing.length > 5 ? '…' : ''}`, `Ainda falta: ${ready.missing.slice(0, 5).map(fieldLabel).join(', ')}${ready.missing.length > 5 ? '…' : ''}`) : ''
 
   return (
-    <>
-      <div className="card soft">
-        <div className="row"><b>{t0('Teaser details', 'Datos del teaser')}</b><Pill tone={ready.ok ? 'good' : 'plan'}>{done.pct}%</Pill><span className="sp" />
-          <span className="muted">{t0(`${done.done} of ${done.total} required answers`, `${done.done} de ${done.total} respuestas obligatorias`, `${done.done} de ${done.total} respostas obrigatórias`)}</span></div>
-        {review && !confirmed && <p className="muted">{t0('Your teaser is in review. To continue, check the answers below in the new format and confirm them. Nothing you entered before was removed.', 'Tu teaser está en revisión. Para continuar, revisa las respuestas de abajo en el nuevo formato y confírmalas. No se ha eliminado nada de lo que introdujiste.')}</p>}
-        {confirmed && <p className="muted">{t0('Confirmed. Cobuildy will review it.', 'Confirmado. Cobuildy lo revisará.')}</p>}
-        {pending.length > 0 && editable && (
-          <div className="row"><span>{t0(`We moved ${pending.length} answers from your earlier profile. Please check them.`, `Hemos pasado ${pending.length} respuestas de tu perfil anterior. Revísalas, por favor.`, `Passámos ${pending.length} respostas do seu perfil anterior. Reveja-as, por favor.`)}</span><span className="sp" />
-            <button className="btn sm pri" type="button" disabled={busy} onClick={() => void persist(confirmSuggestions(live.current)).then(() => setCur(nextV2(live.current)))}>{t0('Confirm all', 'Confirmar todo')}</button></div>)}
-        {warn.map(w => <div className="muted" key={w.key + w.message}>⚠ {w.message}</div>)}
+    <div className="pgrid">
+      <div id="agent-chat" className="pcol">
+        <section className="card chatcard" aria-label={t0('Agent conversation', 'Conversación con el agente')}>
+          <div className="row"><h2>{t0('Agent', 'Agente')}</h2><span className="sp" />{curDef && <span className="mono">{t0('Asking about', 'Preguntando por')} · {fieldLabel(curDef)}</span>}</div>
+          <div className="chat" aria-live="polite">
+            <div className="bub assistant"><div>{intro}</div></div>
+            {msgs.map((m, i) => <div key={i} className={`bub ${m.r === 'u' ? 'user' : 'assistant'}`}><div>{m.t}</div></div>)}
+            {editable && curDef && !busy && <div className="bub assistant"><div>{fieldQuestion(curDef)}</div></div>}
+            {editable && !curDef && <div className="bub assistant"><div>{t0('All required questions are answered. Review the answers on the right and send the teaser.', 'Todas las preguntas obligatorias están respondidas. Revisa las respuestas y envía el teaser.')}</div></div>}
+            {busy && <div className="bub assistant muted">{t0('Thinking…', 'Pensando…')}</div>}
+            <div ref={endRef} />
+          </div>
+          {!busy && chips.length > 0 && <div className="chipsrow">{chips.map(c => <button key={c.label} type="button" className={`chipbtn ${c.un ? 'un' : ''}`} onClick={() => pick(c.label, c.s)}>{c.label}</button>)}</div>}
+          <ErrorLine error={error} />
+          {editable ? (
+            <form className="composer" onSubmit={e => void send(e)}>
+              <textarea value={text} maxLength={1500} rows={2} disabled={busy} onChange={e => setText(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (text.trim() && !busy) e.currentTarget.form?.requestSubmit() } }}
+                placeholder={t0('Type an answer, or tell me about the project in your own words', 'Escribe una respuesta o cuéntame el proyecto con tus palabras')} aria-label={t0('Message to the agent', 'Mensaje al agente')} />
+              <div className="composer-bar"><span className="muted" /><button className="btn pri" type="submit" disabled={busy || !text.trim()}>{t0('Send', 'Enviar')}</button></div>
+            </form>) : <p className="muted">{confirmed ? t0('Confirmed. Cobuildy will review it.', 'Confirmado. Cobuildy lo revisará.') : t0('The teaser can no longer be edited.', 'El teaser ya no se puede editar.')}</p>}
+        </section>
       </div>
 
-      {editable && (
-        <div className="card">
-          {curDef ? (
-            <>
-              <span className="mono">{blockTitle(curDef.block)}</span>
-              <h3>{fieldQuestion(curDef)}</h3>
-              <div className="row">{chips}
-                <button type="button" className="btn sm" disabled={busy} onClick={() => void setOne(curDef.key, { st: 'unknown', v: '', n: null, src: 'form' })}>{t0('I don’t have this yet', 'Aún no lo tengo')}</button></div>
-            </>) : <h3>{t0('All required questions are answered.', 'Todas las preguntas obligatorias están respondidas.')}</h3>}
-          {msgs.slice(-4).map((m, i) => <div key={i} className={m.r === 'a' ? 'q a' : 'q'}>{m.t}</div>)}
-          <form className="row" onSubmit={e => void send(e)}>
-            <input className="sp" value={text} disabled={busy} placeholder={t0('Write in your own words', 'Escribe con tus palabras')} onChange={e => setText(e.target.value)} />
-            <button className="btn pri" type="submit" disabled={busy || !text.trim()}>{t0('Send', 'Enviar')}</button>
-          </form>
-          <ErrorLine error={error} />
-        </div>)}
+      <div className="pmain">
+        {pending.length > 0 && editable && (
+          <div className="card soft"><div className="row"><span>{t0(`We moved ${pending.length} answers from your earlier profile. Please check them.`, `Hemos pasado ${pending.length} respuestas de tu perfil anterior. Revísalas, por favor.`, `Passámos ${pending.length} respostas do seu perfil anterior. Reveja-as, por favor.`)}</span><span className="sp" />
+            <button className="btn sm pri" type="button" disabled={busy} onClick={() => void persist(confirmSuggestions(live.current)).then(() => setCur(nextV2(live.current)))}>{t0('Confirm all', 'Confirmar todo')}</button></div></div>)}
+        {review && !confirmed && <div className="card soft"><p className="muted">{t0('Your teaser is in review. To continue, check the answers below in the new format and confirm them. Nothing you entered before was removed.', 'Tu teaser está en revisión. Para continuar, revisa las respuestas de abajo en el nuevo formato y confírmalas. No se ha eliminado nada de lo que introdujiste.')}</p></div>}
+        {V2_BLOCKS.map(b => {
+          const defs = V2_FIELDS.filter(d => d.block === b.id && !d.auto && applies(d, f))
+          if (!defs.length) return null
+          return (
+            <section className="card" key={b.id}>
+              <h2>{blockTitle(b.id)}</h2>
+              {defs.map(d => {
+                const s = f[d.key] ?? blankV2()
+                const suggested = s.src === 'migrated' && s.st === 'partial'
+                return (
+                  <div className={`prow${cur === d.key ? ' flash' : ''}`} key={d.key}>
+                    <span className="mono" aria-hidden="true">{mark(s.st)}</span>
+                    <span className="plab">{fieldLabel(d)}{d.required ? ' *' : ''}</span>
+                    <span className={`pval${s.st === 'empty' ? ' muted' : ''}`}>
+                      {edit === d.key ? <Editor d={d} s={s} onSave={async n => { setEdit(null); await setOne(d.key, n) }} onCancel={() => setEdit(null)} />
+                        : <>{showAnswer(d, s) || '—'}{suggested && <> <Pill tone="plan">{t0('check', 'revisar')}</Pill></>}</>}
+                    </span>
+                    <span className="pact">
+                      {editable && edit !== d.key && (typed(d) ? <button className="linkbtn" type="button" onClick={() => setEdit(d.key)}>{t0('Edit', 'Editar')}</button>
+                        : <button className="linkbtn" type="button" onClick={() => { setCur(d.key); document.getElementById('agent-chat')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }}>{t0('Answer in chat', 'Responder en el chat')}</button>)}
+                    </span>
+                  </div>)
+              })}
+            </section>)
+        })}
+      </div>
 
-      {V2_BLOCKS.map(b => {
-        const defs = V2_FIELDS.filter(d => d.block === b.id && !d.auto && applies(d, f))
-        if (!defs.length) return null
-        return (
-          <div className="card soft" key={b.id}>
-            <b>{blockTitle(b.id)}</b>
-            {defs.map(d => {
-              const s = f[d.key] ?? blankV2()
-              const suggested = s.src === 'migrated' && s.st === 'partial'
-              return (
-                <div className="row" key={d.key}>
-                  <span>{fieldLabel(d)}{d.required ? ' *' : ''}</span><span className="sp" />
-                  {edit === d.key ? <Editor d={d} s={s} onSave={async n => { setEdit(null); await setOne(d.key, n) }} onCancel={() => setEdit(null)} />
-                    : <>
-                      <span className={s.st === 'empty' ? 'muted' : ''}>{showAnswer(d, s) || '—'}</span>
-                      {suggested && <Pill tone="plan">{t0('check', 'revisar')}</Pill>}
-                      {editable && (typed(d) ? <button className="linkbtn" type="button" onClick={() => setEdit(d.key)}>{t0('Edit', 'Editar')}</button>
-                        : <button className="linkbtn" type="button" onClick={() => setCur(d.key)}>{t0('Answer in chat', 'Responder en el chat')}</button>)}
-                    </>}
-                </div>)
-            })}
-          </div>)
-      })}
-
-      {editable && (
-        <div className="card">
-          {!ready.ok && <p className="muted">{t0(`Still needed for the teaser: ${ready.missing.slice(0, 5).map(fieldLabel).join(', ')}${ready.missing.length > 5 ? '…' : ''}`, `Aún falta para el teaser: ${ready.missing.slice(0, 5).map(fieldLabel).join(', ')}${ready.missing.length > 5 ? '…' : ''}`, `Ainda falta para o teaser: ${ready.missing.slice(0, 5).map(fieldLabel).join(', ')}${ready.missing.length > 5 ? '…' : ''}`)}</p>}
-          <div className="row">
+      <aside className="card readycard path" aria-label={t0('Your path', 'Tu camino')}>
+        <div className="row"><h2>{t0('Teaser details', 'Datos del teaser')}</h2><span className="sp" /><span className="mono">{done.pct}%</span></div>
+        <div className="bar"><i style={{ width: `${done.pct}%` }} /></div>
+        <p className="muted">{t0(`${done.done} of ${done.total} required answers`, `${done.done} de ${done.total} respuestas obligatorias`, `${done.done} de ${done.total} respostas obrigatórias`)}</p>
+        {warn.map(w => <div className="muted" key={w.key + w.message}>⚠ {w.message}</div>)}
+        {editable && (
+          <div className={`blk submit${ready.ok ? ' ready' : ''}`}>
+            {ready.ok && <b className="ready-t">{t0('Teaser ready. You can submit it now.', 'Teaser listo. Ya puedes enviarlo.')}</b>}
             {project.status === 'draft'
               ? <button className="btn pri" type="button" disabled={!ready.ok || submit.busy} onClick={sendForReview}>{t0('Send teaser for review', 'Enviar el teaser a revisión')}</button>
               : <button className="btn pri" type="button" disabled={!ready.ok || submit.busy} onClick={confirmFormat}>{t0('Confirm in the new format', 'Confirmar en el nuevo formato')}</button>}
-          </div>
-          <ErrorLine error={submit.error} />
-        </div>)}
-    </>
+            {missingNote && <span className="muted">{missingNote}</span>}
+            <ErrorLine error={submit.error} />
+          </div>)}
+      </aside>
+    </div>
   )
 }
 
