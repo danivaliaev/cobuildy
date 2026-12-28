@@ -218,10 +218,39 @@ function CompanyCard({ c, reload }: { c: CompanyRow; reload: () => void | Promis
   )
 }
 
+type RolloutRow = { master: boolean; company_id: string; name: string; enabled: boolean; note: string | null; projects: number; in_review: number }
+
+function TeaserV2Rollout() {
+  const list = useLoad(async () => rpc<RolloutRow[]>('admin_teaser_v2_rollout'))
+  const act = useAction(list.reload)
+  const rows = list.data ?? []
+  const master = rows[0]?.master ?? false
+  return (
+    <div className="card soft">
+      <div className="row">
+        <b>New teaser format (v2)</b>
+        <Pill tone={master ? 'good' : undefined}>{master ? 'Master switch on' : 'Master switch off'}</Pill><span className="sp" />
+        <button className="btn sm" disabled={act.busy || rows.length === 0} onClick={() => void act.run(() => rpc('set_teaser_v2_master', { p_enabled: !master }))}>{master ? 'Switch off for everyone' : 'Switch on'}</button>
+      </div>
+      <div className="muted">The new format is shown only to companies enabled below, and only while the master switch is on. Existing data is never changed by this switch.</div>
+      {rows.map(r => (
+        <div className="row" key={r.company_id}>
+          <span>{r.name}</span>
+          <span className="muted">{r.projects} {r.projects === 1 ? 'project' : 'projects'}{r.in_review > 0 ? `, ${r.in_review} in review` : ''}</span><span className="sp" />
+          {r.enabled ? <Pill tone="good">v2 on</Pill> : <Pill>v1</Pill>}
+          <button className="btn sm" disabled={act.busy} onClick={() => void act.run(() => rpc('set_teaser_v2_rollout', { p_company: r.company_id, p_enabled: !r.enabled }))}>{r.enabled ? 'Turn off' : 'Turn on'}</button>
+        </div>
+      ))}
+      <ErrorLine error={list.error ?? act.error} />
+    </div>
+  )
+}
+
 export function Companies() {
   const list = useLoad(async () => rpc<CompanyRow[]>('admin_companies'))
   return (
     <section className="adm-card">
+      <TeaserV2Rollout />
       <ErrorLine error={list.error} />
       {list.data && list.data.length === 0 ? <Empty>No companies yet.</Empty> : list.data?.map(c => <CompanyCard key={c.company_id} c={c} reload={list.reload} />)}
     </section>
