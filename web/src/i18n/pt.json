@@ -623,5 +623,17 @@
  "live": "ativo",
  "closed won": "fechado com sucesso",
  "closed lost": "fechado sem sucesso",
- "discarded": "descartado"
+ "discarded": "descartado",
+ "Teaser details": "Dados do teaser",
+ "Your teaser is in review. To continue, check the answers below in the new format and confirm them. Nothing you entered before was removed.": "O seu teaser está em revisão. Para continuar, reveja as respostas abaixo no novo formato e confirme-as. Nada do que introduziu antes foi removido.",
+ "Confirmed. Cobuildy will review it.": "Confirmado. A Cobuildy vai revê-lo.",
+ "Confirm all": "Confirmar tudo",
+ "Write in your own words": "Escreva com as suas palavras",
+ "All required questions are answered.": "Todas as perguntas obrigatórias estão respondidas.",
+ "check": "rever",
+ "Answer in chat": "Responder no chat",
+ "Send teaser for review": "Enviar o teaser para revisão",
+ "Confirm in the new format": "Confirmar no novo formato",
+ "Draft": "Rascunho",
+ "In review": "Em revisão"
 }
