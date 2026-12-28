@@ -124,8 +124,8 @@ function cleanV2(x: Record<string, unknown>): { key: string; status: string; dis
 async function v2Mode(sb: ReturnType<typeof createClient>, userId: string, project: { id: string; company_id: string | null; teaser_v2: { fields?: Record<string, StateV2> } | null },
   text: string, body: { project_id?: string; current_key?: string | null; lang?: string }, apiKey: string) {
   // The flag is checked here as well as in the app: the agent only answers in the new format for companies it is switched on for.
-  const { data: on } = await sb.rpc('teaser_v2_enabled', { p_company: project.company_id })
-  if (on !== true) return json({ error: 'The new teaser format is not enabled for this company.' }, 403)
+  const { data: on } = await sb.rpc('teaser_v2_enabled_for', { p_project: project.id })
+  if (on !== true) return json({ error: 'The new teaser format is not enabled for this project.' }, 403)
   const saved = project.teaser_v2?.fields ?? {}
   const cur = body.current_key ? V2K[body.current_key] : undefined
   const res = await fetch('https://api.anthropic.com/v1/messages', {

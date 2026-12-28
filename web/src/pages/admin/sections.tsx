@@ -246,11 +246,34 @@ function TeaserV2Rollout() {
   )
 }
 
+type ProjectSwitch = { project_id: string; code: string; title: string; status: string; company_name: string | null; enabled: boolean }
+
+function TeaserV2Projects() {
+  const list = useLoad(async () => rpc<ProjectSwitch[]>('admin_teaser_v2_projects'))
+  const act = useAction(list.reload)
+  const rows = list.data ?? []
+  return (
+    <div className="card soft">
+      <b>New teaser format (v2) by project</b>
+      <div className="muted">Draft and in-review projects. A project is on when it is switched on here or its company is switched on above, and the master switch is on.</div>
+      {rows.map(r => (
+        <div className="row" key={r.project_id}>
+          <span>{r.code} · {r.title}</span><span className="muted">{r.company_name ?? 'no company'} · {r.status}</span><span className="sp" />
+          {r.enabled ? <Pill tone="good">v2 on</Pill> : <Pill>v1</Pill>}
+          <button className="btn sm" disabled={act.busy} onClick={() => void act.run(() => rpc('set_teaser_v2_project', { p_project: r.project_id, p_enabled: !r.enabled }))}>{r.enabled ? 'Turn off' : 'Turn on'}</button>
+        </div>
+      ))}
+      <ErrorLine error={list.error ?? act.error} />
+    </div>
+  )
+}
+
 export function Companies() {
   const list = useLoad(async () => rpc<CompanyRow[]>('admin_companies'))
   return (
     <section className="adm-card">
       <TeaserV2Rollout />
+      <TeaserV2Projects />
       <ErrorLine error={list.error} />
       {list.data && list.data.length === 0 ? <Empty>No companies yet.</Empty> : list.data?.map(c => <CompanyCard key={c.company_id} c={c} reload={list.reload} />)}
     </section>

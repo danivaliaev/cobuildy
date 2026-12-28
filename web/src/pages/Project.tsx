@@ -351,11 +351,11 @@ export function ProjectPage() {
   const t0 = useT()
   const { id = '' } = useParams()
   const gate = useLoad(async () => {
-    const { data: p, error } = await supabase.from('projects').select('company_id,status,needs_v2').eq('id', id).single()
+    const { data: p, error } = await supabase.from('projects').select('status,needs_v2').eq('id', id).single()
     if (error) throw error
-    const proj = p as { company_id: string | null; status: string; needs_v2: boolean }
-    if (!proj.company_id || !(proj.status === 'draft' || (proj.status === 'teaser_review' && proj.needs_v2))) return false
-    const on = await rpc<boolean>('teaser_v2_enabled', { p_company: proj.company_id })
+    const proj = p as { status: string; needs_v2: boolean }
+    if (!(proj.status === 'draft' || (proj.status === 'teaser_review' && proj.needs_v2))) return false
+    const on = await rpc<boolean>('teaser_v2_enabled_for', { p_project: id })
     return on === true
   }, [id])
   const proj = useLoad(async () => {
